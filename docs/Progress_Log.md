@@ -40,3 +40,15 @@
 - Kiểm tra: lint ✅ · build ✅ · dev server ✅ (typecheck và test cấu hình ở T0.2–T0.4)
 - Quyết định riêng / lệch so với Spec: Đặt `name` trong `package.json` là `app-trac-nghiem` thay vì `app-tmp`.
 - Còn tồn / cần reviewer xem: không có
+
+### T0.2 — Cấu hình TS, scripts, .gitignore — DONE
+- Ngày: 02/12/2026 22:34
+- File thay đổi: tsconfig.app.json, package.json, package-lock.json, .gitignore, index.html, src/App.tsx, src/index.css (xoá src/App.css, src/assets/*, public/icons.svg)
+- Đã làm:
+  - Bật `"strict": true` và `"noUncheckedIndexedAccess": true` trong `tsconfig.app.json`.
+  - Cập nhật đầy đủ scripts theo Spec 3.1 trong `package.json` và cài `tsx` (devDependency).
+  - Bổ sung các mục Android, keystore, `.env*`, `coverage`, `tests/fixtures/private/` vào `.gitignore`.
+  - Xoá code/tài nguyên demo của Vite; đặt `App.tsx` chỉ còn tiêu đề "Ôn Trắc Nghiệm", cập nhật `index.html` (`lang="vi"`, title "Ôn Trắc Nghiệm", `viewport-fit=cover`).
+- Kiểm tra: lint ✅ · typecheck ✅ · build ✅ (test chưa cài — làm ở T0.4)
+- Quyết định riêng / lệch so với Spec: không có
+- Còn tồn / cần reviewer xem: không có

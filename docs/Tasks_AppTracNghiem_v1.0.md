@@ -86,7 +86,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Xong khi: `npm run dev` mở được trang mặc định của Vite.
   - Commit: `chore: scaffold vite react-ts project (T0.1)`
 
-- [ ] **T0.2 — Cấu hình TS, scripts, .gitignore**
+- [x] **T0.2 — Cấu hình TS, scripts, .gitignore**
   - Đọc Spec: 3, 3.1, 12 (dòng Phase 0)
   - Làm:
     - `tsconfig.app.json`: `"strict": true`, `"noUncheckedIndexedAccess": true`.

@@ -10,7 +10,19 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+coverage
 *.local
+
+# Android & signing secrets
+android/app/build
+android/.gradle
+*.jks
+*.keystore
+keystore.properties
+
+# Environment & private test fixtures
+.env*
+tests/fixtures/private/
 
 # Editor directories and files
 .vscode/*
