@@ -114,3 +114,24 @@ Test hồi quy R-3.1, R-3.3 trong `ImportPreviewPage.test.tsx`. Tổng test: 116
 - Trang Thư viện chưa có nút đi tới "Nhập tài liệu" — sẽ có ở T4.1 (nhớ thêm nút **"+ Nhập tài liệu"** theo Spec 9).
 
 **→ Được phép bắt đầu Phase 4 (T4.1).**
+
+## Review Phase 4 — 02/12/2026
+- Kết quả: **ĐẠT** (reviewer đã tự sửa 3 lỗi bên dưới)
+- Đã kiểm tra:
+  - 4 commit T4.1–T4.4: đúng 1 task/commit, có mã task, không nhắc tới AI.
+  - `npm ci` → lint ✅ · typecheck ✅ · test ✅ (125/125) · build ✅.
+  - Đọc `deckRepo`/`questionRepo` (đổi tên, xoá cascade 6 bảng trong 1 transaction, thêm/sửa/xoá câu giữ nguyên ID đáp án cũ), `LibraryPage`, `DeckDetailPage`, `QuestionForm` (tách dùng chung với màn xem trước — tốt), `QuestionEditPage`.
+  - **Chạy app thật**: thư viện có nút "+ Nhập tài liệu" ✅, vào bộ đề, tìm kiếm, đánh dấu, xoá câu, thêm câu ✅.
+
+### Cần sửa (reviewer đã sửa ở 3fe27aa)
+- [x] R-4.1 — Số thứ tự câu hiển thị theo trường `order` nên **xoá một câu thì bị nhảy số** (đã tái hiện: "Câu 1, Câu 3"; thêm câu mới thành "Câu 4"). → Hiển thị theo vị trí 1..n trong bộ đề; `order` chỉ dùng để sắp xếp. Màn sửa câu cũng hiện đúng vị trí và chỉ nhận câu thuộc đúng bộ đề trên URL — đã sửa ở 3fe27aa
+- [x] R-4.2 — **Lưu được câu hỏi có nội dung trống** (đã tái hiện: thêm câu không nhập nội dung → lưu thành công, không bị gắn "cần kiểm tra"). → `QuestionForm` chặn và báo "Nội dung câu hỏi không được để trống." (áp dụng cho cả màn xem trước, thêm câu và sửa câu) — đã sửa ở 3fe27aa
+- [x] R-4.3 — Xoá bộ đề / thêm câu bị lỗi thì không có `catch`: xoá lỗi để lại **trang trắng** (cờ chuyển trang đã bật). → Bắt lỗi, khôi phục trang và hiện thông báo tiếng Việt — đã sửa ở 3fe27aa
+
+Test hồi quy R-4.1, R-4.2 trong `DeckDetailPage.test.tsx`. Tổng test: 127/127.
+
+### Lưu ý cho Phase 5 trở đi
+- Xoá một câu hỏi **không** xoá `attemptAnswers` cũ của câu đó (để giữ đúng điểm các lần làm bài trước). Khi làm thống kê (T8) và trang kết quả (T6.3), code phải chịu được `questionId` không còn tồn tại.
+- Sửa đáp án của câu đã học rồi thì `ReviewState` vẫn giữ nguyên hộp Leitner — chấp nhận được.
+
+**→ Được phép bắt đầu Phase 5 (T5.1).**

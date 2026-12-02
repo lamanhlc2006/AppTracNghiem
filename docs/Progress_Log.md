@@ -11,7 +11,7 @@
 | 1 — Parser lõi | Xong — chờ review | ĐẠT (02/12/2026) |
 | 2 — Đọc DOCX | Xong — chờ review | ĐẠT (02/12/2026) |
 | 3 — UI nhập tài liệu | Xong — chờ review | ĐẠT (02/12/2026) |
-| 4 — Thư viện & bộ đề | Xong — chờ review | — |
+| 4 — Thư viện & bộ đề | Xong — chờ review | ĐẠT (02/12/2026) |
 | 5 — Luyện tập | Chưa bắt đầu | — |
 | 6 — Thi thử | Chưa bắt đầu | — |
 | 7 — Chế độ ôn | Chưa bắt đầu | — |
