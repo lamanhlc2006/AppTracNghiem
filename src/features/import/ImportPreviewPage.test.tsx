@@ -23,8 +23,9 @@ function DeckRouteCapture() {
 afterEach(async () => {
   cleanup();
   useImportStore.getState().reset();
-  await db.transaction('rw', db.decks, db.questions, async () => {
+  await db.transaction('rw', db.decks, db.questions, db.sourceFiles, async () => {
     await db.questions.clear();
+    await db.sourceFiles.clear();
     await db.decks.clear();
   });
 });

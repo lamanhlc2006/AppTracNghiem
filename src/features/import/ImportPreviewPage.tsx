@@ -345,7 +345,13 @@ export function ImportPreviewPage() {
     }
     setSaving(true);
     try {
-      const deckId = await createDeckFromParsed(deckName, sourceType, file.name, activeQuestions);
+      const deckId = await createDeckFromParsed(
+        deckName,
+        sourceType,
+        file.name,
+        activeQuestions,
+        file,
+      );
       setSavedRedirecting(true);
       reset();
       navigate(`/deck/${deckId}`, { replace: true });

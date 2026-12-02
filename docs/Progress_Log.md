@@ -10,7 +10,7 @@
 | 0 — Khởi tạo | Xong — chờ review | ĐẠT (02/12/2026) |
 | 1 — Parser lõi | Xong — chờ review | ĐẠT (02/12/2026) |
 | 2 — Đọc DOCX | Xong — chờ review | ĐẠT (02/12/2026) |
-| 3 — UI nhập tài liệu | Đang làm | — |
+| 3 — UI nhập tài liệu | Xong — chờ review | — |
 | 4 — Thư viện & bộ đề | Chưa bắt đầu | — |
 | 5 — Luyện tập | Chưa bắt đầu | — |
 | 6 — Thi thử | Chưa bắt đầu | — |
@@ -337,3 +337,16 @@ PHASE 2 XONG — CHỜ REVIEW
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (111 passed) · build ✅
 - Quyết định riêng / lệch so với Spec: `DeckDetailPage` vẫn đang là trang placeholder tới T4.2, dữ liệu đã lưu được xác nhận trực tiếp qua IndexedDB trong test.
 - Còn tồn / cần reviewer xem: không có
+
+### T3.5 — Lưu file gốc — DONE
+- Ngày: 02/12/2026 23:39
+- File thay đổi: src/db/repositories/settingsRepo.ts, src/db/repositories/settingsRepo.test.ts, src/db/repositories/deckRepo.ts, src/db/repositories/deckRepo.test.ts, src/features/import/ImportPreviewPage.tsx, src/features/import/ImportPreviewPage.test.tsx
+- Đã làm:
+  - Tạo `settingsRepo.ts` (`getSetting`, `setSetting`, `getAllSettings`) với toàn bộ giá trị mặc định Spec 5.3 (`keepSourceFile: true`...).
+  - Cập nhật `createDeckFromParsed` trong `deckRepo.ts` nhận thêm `sourceFile` và lưu bản ghi `SourceFile` vào `db.sourceFiles` trong cùng transaction khi `keepSourceFile` bật.
+  - Truyền `file` từ `ImportPreviewPage` khi lưu bộ đề; viết 2 tests trong `settingsRepo.test.ts` và bổ sung test lưu/không lưu `sourceFiles` trong `deckRepo.test.ts`.
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (114 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: không có
+- Còn tồn / cần reviewer xem: không có
+
+PHASE 3 XONG — CHỜ REVIEW

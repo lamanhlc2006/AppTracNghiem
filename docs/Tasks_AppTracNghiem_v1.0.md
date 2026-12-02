@@ -263,7 +263,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Xong khi: import d1, sửa 1 câu, lưu, F5 trang deck vẫn thấy câu đã sửa.
   - Commit: `feat(import): edit parsed questions and save deck (T3.4)`
 
-- [ ] **T3.5 — Lưu file gốc**
+- [x] **T3.5 — Lưu file gốc**
   - Đọc Spec: 5.1 (`SourceFile`), 5.3 (`keepSourceFile`)
   - Làm: khi lưu deck và setting `keepSourceFile` (mặc định true) → lưu Blob vào `sourceFiles`. Tạo `src/db/repositories/settingsRepo.ts` (`getSetting`, `setSetting` với giá trị mặc định Spec 5.3).
   - Xong khi: test repo: lưu deck kèm file → có bản ghi `sourceFiles`.

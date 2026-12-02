@@ -4,11 +4,14 @@ import type { ParsedQuestion } from '../../import/types';
 import { db } from '../db';
 import { createDeckFromParsed, getDeck, listDecks } from './deckRepo';
 import { getQuestionsByDeck } from './questionRepo';
+import { setSetting } from './settingsRepo';
 
 afterEach(async () => {
-  await db.transaction('rw', db.decks, db.questions, async () => {
+  await db.transaction('rw', db.decks, db.questions, db.sourceFiles, db.settings, async () => {
     await db.questions.clear();
+    await db.sourceFiles.clear();
     await db.decks.clear();
+    await db.settings.clear();
   });
 });
 
@@ -93,5 +96,41 @@ describe('deckRepo & questionRepo', () => {
 
     const allDecks = await listDecks();
     expect(allDecks).toHaveLength(1);
+  });
+
+  it('stores original source file in sourceFiles when keepSourceFile is enabled and skips when disabled', async () => {
+    const sample: ParsedQuestion[] = [
+      {
+        sourceNumber: 1,
+        text: '1 + 1 = ?',
+        options: [
+          { label: 'A', text: '1', lockPosition: false },
+          { label: 'B', text: '2', lockPosition: false },
+        ],
+        correctLabels: ['B'],
+        correctSource: 'answer-line',
+        type: 'single',
+        warnings: [],
+        lineRange: [0, 3],
+      },
+    ];
+
+    const file = new File([new Uint8Array([0x50, 0x4b, 0x03, 0x04])], 'de-mau.docx', {
+      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    });
+
+    const deckId1 = await createDeckFromParsed('Deck 1', 'docx', file.name, sample, file);
+    const savedFiles1 = await db.sourceFiles.where('deckId').equals(deckId1).toArray();
+    expect(savedFiles1).toHaveLength(1);
+    expect(savedFiles1[0]).toMatchObject({
+      deckId: deckId1,
+      fileName: 'de-mau.docx',
+      size: 4,
+    });
+
+    await setSetting('keepSourceFile', false);
+    const deckId2 = await createDeckFromParsed('Deck 2', 'docx', file.name, sample, file);
+    const savedFiles2 = await db.sourceFiles.where('deckId').equals(deckId2).toArray();
+    expect(savedFiles2).toHaveLength(0);
   });
 });
