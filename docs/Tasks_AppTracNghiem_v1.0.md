@@ -239,7 +239,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
 
 ### PHASE 3 — Giao diện nhập tài liệu
 
-- [ ] **T3.1 — Repository deck/question**
+- [x] **T3.1 — Repository deck/question**
   - Đọc Spec: 5, 2.2
   - Làm: `src/db/repositories/deckRepo.ts`, `questionRepo.ts`. Hàm `createDeckFromParsed(name, sourceType, sourceFileName, parsed: ParsedQuestion[]): Promise<ID>` — chuyển `ParsedQuestion` → `Question` (UUID cho option, `correctLabels` → `correctOptionIds`, `needsReview`), chạy trong 1 transaction, cập nhật `questionCount`. Test bằng `fake-indexeddb`.
   - Xong khi: test tạo deck 3 câu, đọc lại đúng đáp án đúng.

@@ -10,7 +10,7 @@
 | 0 — Khởi tạo | Xong — chờ review | ĐẠT (02/12/2026) |
 | 1 — Parser lõi | Xong — chờ review | ĐẠT (02/12/2026) |
 | 2 — Đọc DOCX | Xong — chờ review | ĐẠT (02/12/2026) |
-| 3 — UI nhập tài liệu | Chưa bắt đầu | — |
+| 3 — UI nhập tài liệu | Đang làm | — |
 | 4 — Thư viện & bộ đề | Chưa bắt đầu | — |
 | 5 — Luyện tập | Chưa bắt đầu | — |
 | 6 — Thi thử | Chưa bắt đầu | — |
@@ -292,3 +292,14 @@ PHASE 1 XONG — CHỜ REVIEW
 - Còn tồn / cần reviewer xem: không có
 
 PHASE 2 XONG — CHỜ REVIEW
+
+### T3.1 — Repository deck/question — DONE
+- Ngày: 02/12/2026 23:31
+- File thay đổi: src/db/repositories/questionRepo.ts, src/db/repositories/deckRepo.ts, src/db/repositories/deckRepo.test.ts
+- Đã làm:
+  - Tạo `questionRepo.ts` (`computeNeedsReview`, `buildQuestionFromParsed`, `getQuestionsByDeck`, `getQuestion`) chuyển `ParsedQuestion` sang `Question` với UUID cho từng option và map `correctLabels` → `correctOptionIds`.
+  - Tạo `deckRepo.ts` (`createDeckFromParsed`, `getDeck`, `listDecks`) lưu deck và danh sách câu hỏi trong một transaction Dexie và cập nhật `questionCount`.
+  - Viết unit test trong `deckRepo.test.ts` bằng `fake-indexeddb/auto` (deck 3 câu gồm single, multi, needsReview).
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (102 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: không có
+- Còn tồn / cần reviewer xem: không có
