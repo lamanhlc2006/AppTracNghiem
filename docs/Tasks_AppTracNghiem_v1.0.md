@@ -73,7 +73,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
 
 ### PHASE 0 — Khởi tạo dự án
 
-- [ ] **T0.1 — Tạo project Vite React TS**
+- [x] **T0.1 — Tạo project Vite React TS**
   - Đọc Spec: 3, 4
   - Làm:
     ```powershell

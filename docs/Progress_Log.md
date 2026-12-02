@@ -7,7 +7,7 @@
 
 | Phase | Trạng thái | Review |
 |---|---|---|
-| 0 — Khởi tạo | Chưa bắt đầu | — |
+| 0 — Khởi tạo | Đang làm | — |
 | 1 — Parser lõi | Chưa bắt đầu | — |
 | 2 — Đọc DOCX | Chưa bắt đầu | — |
 | 3 — UI nhập tài liệu | Chưa bắt đầu | — |
@@ -28,3 +28,15 @@
 ## Nhật ký
 
 <!-- Thêm mục mới bên dưới dòng này -->
+
+### T0.1 — Tạo project Vite React TS — DONE
+- Ngày: 02/12/2026 22:33
+- File thay đổi: package.json, package-lock.json, index.html, vite.config.ts, eslint.config.js, tsconfig.json, tsconfig.app.json, tsconfig.node.json, .gitignore, README.md, public/, src/
+- Đã làm:
+  - Khởi tạo project Vite React TypeScript (`create-vite` với template `react-ts` và `--eslint`) giữ nguyên thư mục `docs/`.
+  - Cài đặt dependencies bằng `npm install`.
+  - Đổi tên package trong `package.json` thành `app-trac-nghiem`.
+  - Kiểm tra `npm run build`, `npm run lint` và dev server (`http://localhost:5173` trả HTTP 200).
+- Kiểm tra: lint ✅ · build ✅ · dev server ✅ (typecheck và test cấu hình ở T0.2–T0.4)
+- Quyết định riêng / lệch so với Spec: Đặt `name` trong `package.json` là `app-trac-nghiem` thay vì `app-tmp`.
+- Còn tồn / cần reviewer xem: không có
