@@ -1,5 +1,5 @@
 import { db } from '../db';
-import type { Attempt, AttemptAnswer, ID } from '../types';
+import type { Attempt, AttemptAnswer, ExamDraft, ID } from '../types';
 import { newId } from '../../lib/id';
 import { nextReviewState } from '../../study/srs';
 
@@ -108,6 +108,36 @@ export async function updateAttemptCursor(attemptId: ID, cursor: number): Promis
   await db.attempts.update(attemptId, { cursor });
 }
 
+/** Save in-progress exam selections, flags and cursor. No-op once the attempt is finished. */
+export async function saveExamDraft(
+  attemptId: ID,
+  draft: ExamDraft,
+  cursor: number,
+): Promise<void> {
+  await db.transaction('rw', db.attempts, async () => {
+    const attempt = await db.attempts.get(attemptId);
+    if (!attempt || attempt.finishedAt !== undefined) {
+      return;
+    }
+    await db.attempts.update(attemptId, {
+      examDraft: { selections: { ...draft.selections }, flagged: [...draft.flagged] },
+      cursor,
+    });
+  });
+}
+
+/** Delete an unfinished exam attempt the user chose to leave (results are not kept). */
+export async function discardUnfinishedAttempt(attemptId: ID): Promise<void> {
+  await db.transaction('rw', [db.attempts, db.attemptAnswers], async () => {
+    const attempt = await db.attempts.get(attemptId);
+    if (!attempt || attempt.finishedAt !== undefined) {
+      return;
+    }
+    await db.attemptAnswers.where('attemptId').equals(attemptId).delete();
+    await db.attempts.delete(attemptId);
+  });
+}
+
 /** Find the most recent unfinished practice attempt (with a saved queue) for a deck. */
 export async function getUnfinishedPracticeAttempt(deckId: ID): Promise<Attempt | undefined> {
   const rows = await db.attempts.where('[deckId+mode]').equals([deckId, 'practice']).toArray();
@@ -202,6 +232,7 @@ export async function submitExamAttempt(input: SubmitExamInput): Promise<Attempt
         finishedAt,
         durationSec,
         correct,
+        examDraft: undefined,
       });
       await db.decks.update(attempt.deckId, { lastStudiedAt: finishedAt });
 

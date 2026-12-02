@@ -53,6 +53,11 @@ export function buildExamQueue(questions: readonly Question[], opts: ExamQueueOp
     return [];
   }
 
-  const pool = opts.shuffle ? shuffle(orderedIds, createRng(opts.seed)) : orderedIds;
-  return pool.slice(0, Math.min(limit, pool.length));
+  // Always pick N questions at random (Spec 8.3); `shuffle: false` only keeps them in deck order.
+  const picked = shuffle(orderedIds, createRng(opts.seed)).slice(0, limit);
+  if (opts.shuffle) {
+    return picked;
+  }
+  const pickedSet = new Set(picked);
+  return orderedIds.filter((id) => pickedSet.has(id));
 }

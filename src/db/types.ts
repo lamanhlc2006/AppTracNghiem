@@ -35,6 +35,11 @@ export interface Question {
   updatedAt: number;
 }
 
+export interface ExamDraft {
+  selections: Record<ID, ID[]>;
+  flagged: ID[];
+}
+
 export interface Attempt {
   id: ID;
   deckId: ID;
@@ -47,6 +52,8 @@ export interface Attempt {
   queue?: ID[];
   cursor?: number;
   seed?: number;
+  /** Exam only: in-progress selections and review flags, saved so a reload does not lose work. */
+  examDraft?: ExamDraft;
   settings: {
     shuffleQuestions: boolean;
     shuffleOptions: boolean;

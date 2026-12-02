@@ -216,4 +216,70 @@ describe('ExamSessionView (T6.2)', () => {
     expect(finished?.correct).toBe(1);
     expect(await getAttemptAnswers(attempt.id)).toHaveLength(1);
   });
+
+  it('restores selections, flags and position after a reload (R-6.1)', async () => {
+    const { deckId, questions } = await seedExamDeck();
+    const attempt = await startAttempt({
+      deckId,
+      mode: 'exam',
+      total: 3,
+      queue: questions.map((q) => q.id),
+      cursor: 0,
+      seed: 303,
+      settings: { shuffleQuestions: false, shuffleOptions: false, count: 3 },
+    });
+
+    const first = renderExamStudy(attempt.id, deckId);
+    await screen.findByRole('heading', { name: 'Câu 1/3' });
+    fireEvent.click(screen.getByRole('radio', { name: /Paris/ }));
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    await screen.findByRole('heading', { name: 'Câu 2/3' });
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(STRINGS.examPage.flagButton) }));
+
+    await waitFor(async () => {
+      const saved = await getAttempt(attempt.id);
+      expect(saved?.cursor).toBe(1);
+      expect(saved?.examDraft?.flagged).toEqual([questions[1]!.id]);
+    });
+
+    // Simulate reload: unmount and render the same attempt from scratch
+    first.unmount();
+    useStudySessionStore.getState().resetAll();
+    renderExamStudy(attempt.id, deckId);
+
+    await screen.findByRole('heading', { name: 'Câu 2/3' });
+    const nav = screen.getByRole('complementary', { name: STRINGS.examPage.navigatorTitle });
+    expect(within(nav).getByRole('button', { name: 'Câu 1: Đã làm' })).toBeInTheDocument();
+    expect(
+      within(nav).getByRole('button', { name: 'Câu 2: Đánh dấu xem lại' }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(within(nav).getByRole('button', { name: 'Câu 1: Đã làm' }));
+    await screen.findByRole('heading', { name: 'Câu 1/3' });
+    expect(screen.getByRole('radio', { name: /Paris/ })).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('discards the unfinished exam attempt when the user exits', async () => {
+    const { deckId, questions } = await seedExamDeck();
+    const attempt = await startAttempt({
+      deckId,
+      mode: 'exam',
+      total: 3,
+      queue: questions.map((q) => q.id),
+      cursor: 0,
+      seed: 404,
+      settings: { shuffleQuestions: false, shuffleOptions: false, count: 3 },
+    });
+
+    renderExamStudy(attempt.id, deckId);
+    await screen.findByRole('heading', { name: 'Câu 1/3' });
+    fireEvent.click(screen.getByRole('button', { name: STRINGS.studyPage.exitButton }));
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: STRINGS.examPage.exitConfirmAction }),
+    );
+
+    await screen.findByText(`DeckView:${deckId}`);
+    expect(await getAttempt(attempt.id)).toBeUndefined();
+  });
 });

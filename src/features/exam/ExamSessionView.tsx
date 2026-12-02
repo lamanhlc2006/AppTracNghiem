@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { submitExamAttempt } from '../../db/repositories/attemptRepo';
+import {
+  discardUnfinishedAttempt,
+  saveExamDraft,
+  submitExamAttempt,
+} from '../../db/repositories/attemptRepo';
 import { toggleQuestionBookmark } from '../../db/repositories/questionRepo';
 import type { Attempt, Deck, ID, Question } from '../../db/types';
 import { STRINGS } from '../../lib/strings';
@@ -38,9 +42,22 @@ export function ExamSessionView({
   const [questionById, setQuestionById] = useState<Map<ID, Question>>(
     () => new Map(initialQuestionById),
   );
-  const [cursor, setCursor] = useState(0);
-  const [selections, setSelections] = useState<Record<ID, ID[]>>({});
-  const [flaggedIds, setFlaggedIds] = useState<Set<ID>>(() => new Set());
+  const [cursor, setCursor] = useState(() =>
+    Math.min(Math.max(0, attempt.cursor ?? 0), Math.max(0, queue.length - 1)),
+  );
+  const [selections, setSelections] = useState<Record<ID, ID[]>>(() => {
+    const queued = new Set(queue);
+    const restored: Record<ID, ID[]> = {};
+    for (const [qId, optionIds] of Object.entries(attempt.examDraft?.selections ?? {})) {
+      if (queued.has(qId) && optionIds.length > 0) {
+        restored[qId] = [...optionIds];
+      }
+    }
+    return restored;
+  });
+  const [flaggedIds, setFlaggedIds] = useState<Set<ID>>(
+    () => new Set((attempt.examDraft?.flagged ?? []).filter((qId) => queue.includes(qId))),
+  );
   const [remainingMs, setRemainingMs] = useState(() => (hasTimer ? timeLimitSec * 1000 : 0));
   const [submitting, setSubmitting] = useState(false);
   const [bookmarking, setBookmarking] = useState(false);
@@ -51,12 +68,26 @@ export function ExamSessionView({
   const submitLockRef = useRef(false);
   const questionStartRef = useRef<number>(0);
   const spentMsRef = useRef<Record<ID, number>>({});
-  const activeQuestionIdRef = useRef<ID | undefined>(queue[0]);
+  const activeQuestionIdRef = useRef<ID | undefined>(queue[cursor]);
+  const draftLoadedRef = useRef(false);
 
   useEffect(() => {
     questionStartRef.current = nowMs();
-    activeQuestionIdRef.current = queue[0];
-  }, [attempt.id, queue]);
+  }, [attempt.id]);
+
+  // Persist selections/flags/cursor so a reload or the OS killing the app does not lose work.
+  useEffect(() => {
+    if (!draftLoadedRef.current) {
+      draftLoadedRef.current = true;
+      return;
+    }
+    if (submitLockRef.current) {
+      return;
+    }
+    saveExamDraft(attempt.id, { selections, flagged: [...flaggedIds] }, cursor).catch(() => {
+      setActionError(STRINGS.examPage.draftSaveError);
+    });
+  }, [attempt.id, cursor, flaggedIds, selections]);
 
   const flushActiveQuestionTime = useCallback(() => {
     const activeId = activeQuestionIdRef.current;
@@ -607,7 +638,11 @@ export function ExamSessionView({
         onCancel={() => setExitOpen(false)}
         onConfirm={() => {
           setExitOpen(false);
-          navigate(`/deck/${attempt.deckId}`);
+          submitLockRef.current = true;
+          useStudySessionStore.getState().clearSession(attempt.id);
+          void discardUnfinishedAttempt(attempt.id)
+            .catch(() => undefined)
+            .finally(() => navigate(`/deck/${attempt.deckId}`));
         }}
       />
     </div>

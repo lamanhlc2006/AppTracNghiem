@@ -85,8 +85,26 @@ describe('buildExamQueue', () => {
     const fullExam = buildExamQueue(questions, { count: 40, shuffle: false, seed: 1 });
     expect(fullExam).toEqual(['q1', 'q3', 'q4', 'q5', 'q6']);
 
-    // Respects non-shuffled slice when shuffle is false
-    expect(buildExamQueue(questions, { count: 2, shuffle: false, seed: 1 })).toEqual(['q1', 'q3']);
     expect(buildExamQueue(questions, { count: 0, shuffle: true, seed: 1 })).toEqual([]);
+  });
+
+  it('still samples randomly when shuffle is false, only keeping deck order (R-6.2)', () => {
+    const questions = Array.from({ length: 50 }, (_, i) => makeQuestion(`q${i + 1}`, i + 1));
+    const orderOf = (id: string) => Number(id.slice(1));
+
+    const firstPicks = new Set<string>();
+    for (let seed = 1; seed <= 20; seed += 1) {
+      const exam = buildExamQueue(questions, { count: 5, shuffle: false, seed });
+      expect(exam).toHaveLength(5);
+      expect([...exam].sort((a, b) => orderOf(a) - orderOf(b))).toEqual(exam);
+      firstPicks.add(exam.join(','));
+
+      // Same seed picks the same set regardless of the shuffle flag
+      const shuffled = buildExamQueue(questions, { count: 5, shuffle: true, seed });
+      expect(new Set(shuffled)).toEqual(new Set(exam));
+    }
+    // Not always the first 5 questions
+    expect(firstPicks.size).toBeGreaterThan(1);
+    expect(firstPicks.has('q1,q2,q3,q4,q5')).toBe(false);
   });
 });
