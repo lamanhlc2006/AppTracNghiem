@@ -4,6 +4,8 @@ export const STRINGS = {
     library: 'Thư viện',
     stats: 'Thống kê',
     settings: 'Cài đặt',
+    mainAriaLabel: 'Điều hướng chính',
+    mobileAriaLabel: 'Điều hướng di động',
   },
   pages: {
     library: 'Thư viện bộ đề',

@@ -10,13 +10,18 @@ const NAV_ITEMS = [
 export function AppLayout() {
   return (
     <div className="safe-area-root flex min-h-dvh flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <header className="sticky top-0 z-10 flex h-14 items-center border-b border-slate-200 bg-white px-4 dark:border-slate-800 dark:bg-slate-900">
-        <h1 className="text-lg font-bold tracking-tight">{STRINGS.appName}</h1>
+      <header
+        className="sticky top-0 z-10 border-b border-slate-200 bg-white px-4 dark:border-slate-800 dark:bg-slate-900"
+        style={{ paddingTop: 'env(safe-area-inset-top)' }}
+      >
+        <div className="flex h-14 items-center">
+          <h1 className="text-lg font-bold tracking-tight">{STRINGS.appName}</h1>
+        </div>
       </header>
 
       <div className="flex flex-1 flex-col md:flex-row">
         <nav
-          aria-label="Điều hướng chính"
+          aria-label={STRINGS.nav.mainAriaLabel}
           className="hidden w-56 shrink-0 flex-col gap-1 border-r border-slate-200 bg-white p-3 md:flex dark:border-slate-800 dark:bg-slate-900"
         >
           {NAV_ITEMS.map((item) => (
@@ -43,7 +48,7 @@ export function AppLayout() {
       </div>
 
       <nav
-        aria-label="Điều hướng di động"
+        aria-label={STRINGS.nav.mobileAriaLabel}
         className="fixed inset-x-0 bottom-0 z-10 flex border-t border-slate-200 bg-white md:hidden dark:border-slate-800 dark:bg-slate-900"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
