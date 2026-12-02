@@ -353,4 +353,70 @@ D. 4
     expect(result.questions[0]?.warnings).toContain('ANSWER_LABEL_NOT_FOUND');
     expect(result.stats.needsReview).toBe(1);
   });
+
+  it('P4: infers correct answer when one option label is bold', () => {
+    const input = lines(`Câu 1: 2 + 2 = ?
+A. 3
+**B.** 4
+C. 5
+D. 6`);
+
+    const result = parseQuestions(input);
+    expect(result.questions[0]?.correctLabels).toEqual(['B']);
+    expect(result.questions[0]?.correctSource).toBe('formatting');
+    expect(result.stats.needsReview).toBe(0);
+
+    const disabled = parseQuestions(input, { useFormatting: false });
+    expect(disabled.questions[0]?.correctLabels).toEqual([]);
+  });
+
+  it('P5: ignores all-bold labels and selects red-colored option', () => {
+    const input = lines(`Câu 1: 2 + 2 = ?
+**A.** 3
+**[[red]]B.[[/]]** [[red]]4[[/]]
+**C.** 5
+**D.** 6`);
+
+    const result = parseQuestions(input);
+    expect(result.questions[0]?.correctLabels).toEqual(['B']);
+    expect(result.questions[0]?.correctSource).toBe('formatting');
+  });
+
+  it('P6: does not pick an answer when all labels are bold and no other signal exists', () => {
+    const input = lines(`Câu 1: 2 + 2 = ?
+**A.** 3
+**B.** 4
+**C.** 5
+**D.** 6`);
+
+    const result = parseQuestions(input);
+    expect(result.questions[0]?.correctLabels).toEqual([]);
+    expect(result.questions[0]?.correctSource).toBeUndefined();
+  });
+
+  it('flags needsReview when 2 options are red in a document where most questions mark only 1', () => {
+    const input = lines(`Câu 1: Một?
+A. 1
+[[red]]B. 2[[/]]
+C. 3
+Câu 2: Hai?
+[[red]]A. 1[[/]]
+B. 2
+C. 3
+Câu 3: Ba?
+A. 1
+B. 2
+[[red]]C. 3[[/]]
+Câu 4: Bốn?
+[[red]]A. 1[[/]]
+B. 2
+[[red]]C. 3[[/]]`);
+
+    const result = parseQuestions(input);
+    expect(result.questions[0]?.correctLabels).toEqual(['B']);
+    expect(result.questions[1]?.correctLabels).toEqual(['A']);
+    expect(result.questions[2]?.correctLabels).toEqual(['C']);
+    expect(result.questions[3]?.warnings).toContain('AMBIGUOUS_FORMATTING');
+    expect(result.stats.needsReview).toBe(1);
+  });
 });

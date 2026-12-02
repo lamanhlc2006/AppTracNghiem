@@ -187,7 +187,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Xong khi: test P9, P10, P15, P16.
   - Commit: `feat(parser): support answer key tables (T1.8)`
 
-- [ ] **T1.9 — Đáp án theo định dạng**
+- [x] **T1.9 — Đáp án theo định dạng**
   - Đọc Spec: 7.4
   - Làm: `detectCorrect.ts` — `detectByFormatting(options: { labelRuns: TextRun[]; textRuns: TextRun[] }[]): { labels: string[]; feature?: string; ambiguous: boolean }` + bước kiểm tra toàn tài liệu (> 70%). Tích hợp vào parser (chỉ khi `useFormatting !== false`).
   - Xong khi: test P4, P5, P6 + 1 test "2 đáp án cùng tô đỏ trong tài liệu mà đa số câu chỉ 1" → needsReview.

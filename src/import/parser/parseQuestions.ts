@@ -4,8 +4,14 @@ import type {
   ParseOptions,
   ParseResult,
   ParseWarningCode,
+  TextRun,
 } from '../types';
 import { extractAnswerKey } from './answerKey';
+import {
+  detectByFormatting,
+  resolveDocumentFormatting,
+  type FormattingDetectionResult,
+} from './detectCorrect';
 import { normalizeLines } from './normalize';
 import {
   ANSWER_LINE,
@@ -16,7 +22,7 @@ import {
   QUESTION_START,
   STAR_SUFFIX,
 } from './patterns';
-import { splitInlineOptions } from './splitInlineOptions';
+import { splitInlineOptionsWithSpans } from './splitInlineOptions';
 
 type State = 'SEEK_QUESTION' | 'IN_QUESTION_TEXT' | 'IN_OPTIONS' | 'AFTER_OPTIONS';
 
@@ -24,6 +30,8 @@ interface OptionDraft {
   label: string;
   text: string;
   star: boolean;
+  labelRuns: TextRun[];
+  textRuns: TextRun[];
 }
 
 interface QuestionDraft {
@@ -60,6 +68,28 @@ function appendText(current: string, addition: string): string {
   return current ? `${current}\n${addition}` : addition;
 }
 
+function sliceRuns(runs: TextRun[], start: number, end: number): TextRun[] {
+  if (end <= start) {
+    return [];
+  }
+  const sliced: TextRun[] = [];
+  let offset = 0;
+  for (const run of runs) {
+    const runStart = offset;
+    const runEnd = offset + run.text.length;
+    offset = runEnd;
+    if (runEnd <= start || runStart >= end) {
+      continue;
+    }
+    const from = Math.max(0, start - runStart);
+    const to = Math.min(run.text.length, end - runStart);
+    if (to > from) {
+      sliced.push({ ...run, text: run.text.slice(from, to) });
+    }
+  }
+  return sliced;
+}
+
 function extractAnswerLabels(rawList: string): string[] {
   const tokens = rawList.toUpperCase().match(/[A-H]/g);
   if (!tokens) {
@@ -85,85 +115,124 @@ function sameLabelSet(a: string[], b: string[]): boolean {
   return sa.every((val, idx) => val === sb[idx]);
 }
 
-function finalizeDraft(
-  draft: QuestionDraft,
-  questionIndex: number,
+function finalizeDrafts(
+  drafts: QuestionDraft[],
   answerKey: Map<number, string[]>,
-): ParsedQuestion {
-  const starLabels: string[] = [];
-  const options = draft.options.map((opt) => {
-    let text = opt.text.trim();
-    let star = opt.star;
-    if (STAR_SUFFIX.test(text)) {
-      star = true;
-      text = text.replace(STAR_SUFFIX, '').trim();
+  useFormatting: boolean,
+): ParsedQuestion[] {
+  const prepared = drafts.map((draft, questionIndex) => {
+    const starLabels: string[] = [];
+    const options = draft.options.map((opt) => {
+      let text = opt.text.trim();
+      let star = opt.star;
+      if (STAR_SUFFIX.test(text)) {
+        star = true;
+        text = text.replace(STAR_SUFFIX, '').trim();
+      }
+      if (star) {
+        starLabels.push(opt.label);
+      }
+      return {
+        label: opt.label,
+        text,
+        lockPosition: LOCK_POSITION.test(text),
+        labelRuns: opt.labelRuns,
+        textRuns: opt.textRuns,
+      };
+    });
+
+    const lookupNumber = draft.sourceNumber ?? questionIndex + 1;
+    const keyLabels = answerKey.get(lookupNumber);
+
+    const candidates: {
+      source: NonNullable<ParsedQuestion['correctSource']>;
+      labels: string[];
+    }[] = [];
+    if (draft.answerLineLabels && draft.answerLineLabels.length > 0) {
+      candidates.push({ source: 'answer-line', labels: draft.answerLineLabels });
     }
-    if (star) {
-      starLabels.push(opt.label);
+    if (keyLabels && keyLabels.length > 0) {
+      candidates.push({ source: 'answer-key', labels: keyLabels });
     }
-    return {
-      label: opt.label,
-      text,
-      lockPosition: LOCK_POSITION.test(text),
-    };
+    if (starLabels.length > 0) {
+      candidates.push({ source: 'star-marker', labels: starLabels });
+    }
+
+    return { draft, options, candidates };
   });
 
-  const lookupNumber = draft.sourceNumber ?? questionIndex + 1;
-  const keyLabels = answerKey.get(lookupNumber);
-
-  const candidates: { source: NonNullable<ParsedQuestion['correctSource']>; labels: string[] }[] =
-    [];
-  if (draft.answerLineLabels && draft.answerLineLabels.length > 0) {
-    candidates.push({ source: 'answer-line', labels: draft.answerLineLabels });
-  }
-  if (keyLabels && keyLabels.length > 0) {
-    candidates.push({ source: 'answer-key', labels: keyLabels });
-  }
-  if (starLabels.length > 0) {
-    candidates.push({ source: 'star-marker', labels: starLabels });
+  // Run formatting inference only on questions without explicit answer sources
+  const formattingTargets: number[] = [];
+  const rawDetections: FormattingDetectionResult[] = [];
+  if (useFormatting) {
+    prepared.forEach((item, idx) => {
+      if (item.candidates.length === 0) {
+        formattingTargets.push(idx);
+        rawDetections.push(detectByFormatting(item.options));
+      }
+    });
   }
 
-  let correctLabels: string[] = [];
-  let correctSource: ParsedQuestion['correctSource'];
+  const resolvedFormatting = resolveDocumentFormatting(rawDetections);
+  const formattingByQuestion = new Map<number, FormattingDetectionResult>();
+  formattingTargets.forEach((qIdx, pos) => {
+    formattingByQuestion.set(qIdx, resolvedFormatting[pos]!);
+  });
 
-  if (candidates.length > 0) {
-    const chosen = candidates[0]!;
-    correctLabels = chosen.labels;
-    correctSource = chosen.source;
+  return prepared.map(({ draft, options, candidates }, idx) => {
+    let correctLabels: string[] = [];
+    let correctSource: ParsedQuestion['correctSource'];
 
-    if (candidates.some((c) => !sameLabelSet(c.labels, chosen.labels))) {
-      addWarning(draft, 'CONFLICTING_ANSWERS');
+    if (candidates.length > 0) {
+      const chosen = candidates[0]!;
+      correctLabels = chosen.labels;
+      correctSource = chosen.source;
+
+      if (candidates.some((c) => !sameLabelSet(c.labels, chosen.labels))) {
+        addWarning(draft, 'CONFLICTING_ANSWERS');
+      }
+    } else if (useFormatting) {
+      const fmt = formattingByQuestion.get(idx);
+      if (fmt?.ambiguous) {
+        addWarning(draft, 'AMBIGUOUS_FORMATTING');
+      } else if (fmt && fmt.labels.length > 0) {
+        correctLabels = fmt.labels;
+        correctSource = 'formatting';
+      }
     }
 
-    const optionLabels = new Set(options.map((o) => o.label));
-    if (correctLabels.some((lbl) => !optionLabels.has(lbl))) {
-      addWarning(draft, 'ANSWER_LABEL_NOT_FOUND');
+    if (correctLabels.length > 0) {
+      const optionLabels = new Set(options.map((o) => o.label));
+      if (correctLabels.some((lbl) => !optionLabels.has(lbl))) {
+        addWarning(draft, 'ANSWER_LABEL_NOT_FOUND');
+      }
     }
-  }
 
-  const question: ParsedQuestion = {
-    text: draft.text.trim(),
-    options,
-    correctLabels,
-    warnings: draft.warnings,
-    lineRange: draft.lineRange,
-  };
-  if (draft.sourceNumber !== undefined) {
-    question.sourceNumber = draft.sourceNumber;
-  }
-  if (correctSource !== undefined) {
-    question.correctSource = correctSource;
-  }
-  if (draft.explanation !== undefined) {
-    question.explanation = draft.explanation.trim();
-  }
-  return question;
+    const question: ParsedQuestion = {
+      text: draft.text.trim(),
+      options: options.map(({ label, text, lockPosition }) => ({ label, text, lockPosition })),
+      correctLabels,
+      warnings: draft.warnings,
+      lineRange: draft.lineRange,
+    };
+    if (draft.sourceNumber !== undefined) {
+      question.sourceNumber = draft.sourceNumber;
+    }
+    if (correctSource !== undefined) {
+      question.correctSource = correctSource;
+    }
+    if (draft.explanation !== undefined) {
+      question.explanation = draft.explanation.trim();
+    }
+    return question;
+  });
 }
 
 /** Parse normalized document lines into structured multiple-choice questions. */
 export function parseQuestions(rawLines: DocLine[], opts?: ParseOptions): ParseResult {
   const maxOptions = Math.min(Math.max(opts?.maxOptions ?? 8, 2), LABELS.length);
   const allowNumbered = opts?.allowNumberedQuestions ?? 'auto';
+  const useFormatting = opts?.useFormatting !== false;
   const normalized = normalizeLines(rawLines);
   const answerKeyResult = extractAnswerKey(normalized);
   const lines = normalized.filter((l) => !answerKeyResult.consumedIndexes.has(l.index));
@@ -187,18 +256,22 @@ export function parseQuestions(rawLines: DocLine[], opts?: ParseOptions): ParseR
     if (allowNumbered === true) {
       return true;
     }
-    // 'auto' heuristic: first question or sequential increment
     return (
       current === null || (current.sourceNumber !== undefined && num === current.sourceNumber + 1)
     );
   };
 
-  const applyInlineSplit = (draft: QuestionDraft, lineText: string, lineIndex: number): boolean => {
+  const applyInlineSplit = (
+    draft: QuestionDraft,
+    lineText: string,
+    lineRuns: TextRun[],
+    lineIndex: number,
+  ): boolean => {
     const startLabel = LABELS[draft.options.length];
     if (!startLabel || draft.options.length >= maxOptions) {
       return false;
     }
-    const split = splitInlineOptions(lineText, startLabel);
+    const split = splitInlineOptionsWithSpans(lineText, startLabel);
     if (!split) {
       return false;
     }
@@ -208,6 +281,8 @@ export function parseQuestions(rawLines: DocLine[], opts?: ParseOptions): ParseR
       } else if (state === 'IN_OPTIONS' && draft.options.length > 0) {
         const last = draft.options[draft.options.length - 1]!;
         last.text = appendText(last.text, split.before);
+        const beforeEnd = split.options[0]?.labelRange[0] ?? 0;
+        last.textRuns.push(...sliceRuns(lineRuns, 0, beforeEnd));
       }
     }
     for (const opt of split.options) {
@@ -218,10 +293,35 @@ export function parseQuestions(rawLines: DocLine[], opts?: ParseOptions): ParseR
         label: opt.label,
         text: opt.text,
         star: opt.star,
+        labelRuns: sliceRuns(lineRuns, opt.labelRange[0], opt.labelRange[1]),
+        textRuns: sliceRuns(lineRuns, opt.textRange[0], opt.textRange[1]),
       });
     }
     draft.lineRange[1] = lineIndex;
     state = 'IN_OPTIONS';
+    return true;
+  };
+
+  const pushSingleOption = (
+    draft: QuestionDraft,
+    line: DocLine,
+    optMatch: RegExpExecArray,
+  ): boolean => {
+    const label = optMatch[2]!.toUpperCase();
+    const expected = LABELS[draft.options.length];
+    if (!expected || label !== expected || draft.options.length >= maxOptions) {
+      return false;
+    }
+    const rawBody = optMatch[3] ?? '';
+    const prefixEnd = line.text.length - rawBody.length;
+    draft.options.push({
+      label,
+      text: rawBody.trim(),
+      star: optMatch[1] === '*',
+      labelRuns: sliceRuns(line.runs, 0, prefixEnd),
+      textRuns: sliceRuns(line.runs, prefixEnd, line.text.length),
+    });
+    draft.lineRange[1] = line.index;
     return true;
   };
 
@@ -254,7 +354,9 @@ export function parseQuestions(rawLines: DocLine[], opts?: ParseOptions): ParseR
       };
       state = 'IN_QUESTION_TEXT';
       if (rest) {
-        if (!applyInlineSplit(current, rest, line.index)) {
+        const restStart = line.text.length - rest.length;
+        const restRuns = sliceRuns(line.runs, restStart, line.text.length);
+        if (!applyInlineSplit(current, rest, restRuns, line.index)) {
           current.text = rest;
         }
       }
@@ -266,24 +368,14 @@ export function parseQuestions(rawLines: DocLine[], opts?: ParseOptions): ParseR
     }
 
     if (state === 'IN_QUESTION_TEXT') {
-      if (applyInlineSplit(current, line.text, line.index)) {
+      if (applyInlineSplit(current, line.text, line.runs, line.index)) {
         continue;
       }
 
       const optMatch = OPTION_START.exec(line.text);
-      if (optMatch) {
-        const label = optMatch[2]!.toUpperCase();
-        const expected = LABELS[current.options.length];
-        if (expected && label === expected && current.options.length < maxOptions) {
-          current.options.push({
-            label,
-            text: (optMatch[3] ?? '').trim(),
-            star: optMatch[1] === '*',
-          });
-          current.lineRange[1] = line.index;
-          state = 'IN_OPTIONS';
-          continue;
-        }
+      if (optMatch && pushSingleOption(current, line, optMatch)) {
+        state = 'IN_OPTIONS';
+        continue;
       }
 
       current.text = appendText(current.text, line.text);
@@ -310,24 +402,16 @@ export function parseQuestions(rawLines: DocLine[], opts?: ParseOptions): ParseR
         continue;
       }
 
-      if (applyInlineSplit(current, line.text, line.index)) {
+      if (applyInlineSplit(current, line.text, line.runs, line.index)) {
         continue;
       }
 
       const optMatch = OPTION_START.exec(line.text);
       if (optMatch) {
-        const label = optMatch[2]!.toUpperCase();
-        const expected = LABELS[current.options.length];
-        if (expected && label === expected && current.options.length < maxOptions) {
-          current.options.push({
-            label,
-            text: (optMatch[3] ?? '').trim(),
-            star: optMatch[1] === '*',
-          });
-          current.lineRange[1] = line.index;
+        if (pushSingleOption(current, line, optMatch)) {
           continue;
         }
-        const labelIdx = LABELS.indexOf(label);
+        const labelIdx = LABELS.indexOf(optMatch[2]!.toUpperCase());
         if (labelIdx > current.options.length && labelIdx < maxOptions) {
           addWarning(current, 'LABEL_GAP');
         }
@@ -336,6 +420,7 @@ export function parseQuestions(rawLines: DocLine[], opts?: ParseOptions): ParseR
       if (current.options.length > 0) {
         const lastOpt = current.options[current.options.length - 1]!;
         lastOpt.text = appendText(lastOpt.text, line.text);
+        lastOpt.textRuns.push(...line.runs);
         current.lineRange[1] = line.index;
       }
       continue;
@@ -369,7 +454,7 @@ export function parseQuestions(rawLines: DocLine[], opts?: ParseOptions): ParseR
     drafts.push(current);
   }
 
-  const questions = drafts.map((draft, idx) => finalizeDraft(draft, idx, answerKeyResult.key));
+  const questions = finalizeDrafts(drafts, answerKeyResult.key, useFormatting);
   const withAnswer = questions.filter((q) => q.correctLabels.length > 0).length;
   const needsReview = questions.filter((q) =>
     q.warnings.some((w) => REVIEW_WARNINGS.has(w)),

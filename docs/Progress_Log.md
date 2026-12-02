@@ -212,3 +212,14 @@ PHASE 0 XONG — CHỜ REVIEW
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (50 passed) · build ✅
 - Quyết định riêng / lệch so với Spec: hỗ trợ thêm nhận diện bảng đáp án ở cuối tài liệu ngay cả khi không có dòng tiêu đề "ĐÁP ÁN".
 - Còn tồn / cần reviewer xem: không có
+
+### T1.9 — Đáp án theo định dạng — DONE
+- Ngày: 02/12/2026 23:02
+- File thay đổi: src/import/parser/detectCorrect.ts, src/import/parser/detectCorrect.test.ts, src/import/parser/splitInlineOptions.ts, src/import/parser/parseQuestions.ts, src/import/parser/parseQuestions.test.ts
+- Đã làm:
+  - Tạo `detectByFormatting` và `resolveDocumentFormatting` trong `src/import/parser/detectCorrect.ts` xét ngưỡng ≥ 80% ký tự không khoảng trắng cho `bold`, `underline`, `color` (đỏ hoặc màu khác biệt đa số), `highlight`/`shd`, và kiểm tra nhất quán toàn tài liệu (> 70%).
+  - Tích hợp cắt runs (`labelRuns`, `textRuns`) cho đáp án từng dòng và đáp án cùng dòng (`splitInlineOptionsWithSpans`), chỉ suy luận định dạng khi `useFormatting !== false` và chưa có nguồn rõ ràng hơn.
+  - Viết 6 unit tests trong `detectCorrect.test.ts` và bổ sung 4 tests trong `parseQuestions.test.ts` (P4, P5, P6, và case 2 đáp án tô đỏ trong tài liệu đa số 1 đáp án).
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (60 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: giữ hàm `splitInlineOptions` nguyên chữ ký cũ và tách thêm `splitInlineOptionsWithSpans` để cung cấp vị trí runs mà không phá test T1.4.
+- Còn tồn / cần reviewer xem: không có
