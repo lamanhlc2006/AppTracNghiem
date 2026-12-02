@@ -258,7 +258,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Xong khi: bật/tắt công tắc thấy kết quả thay đổi.
   - Commit: `feat(import): add parse preview page (T3.3)`
 
-- [ ] **T3.4 — Sửa trong trang xem trước + Lưu**
+- [x] **T3.4 — Sửa trong trang xem trước + Lưu**
   - Làm: mỗi câu có nút Sửa (sửa nội dung, sửa/thêm/xoá đáp án, chọn đáp án đúng — checkbox để cho phép nhiều đáp án, sửa giải thích) và nút Loại bỏ/Khôi phục. Sửa xong câu được bỏ cờ cần kiểm tra nếu hợp lệ (≥ 2 đáp án, ≥ 1 đáp án đúng). "Phân tích lại" khi đã có chỉnh sửa → hỏi xác nhận (sẽ mất chỉnh sửa). Nút **Lưu** → `createDeckFromParsed` → chuyển `#/deck/:id`. Modal xác nhận dùng component `src/components/ConfirmDialog.tsx` (không dùng `window.confirm`).
   - Xong khi: import d1, sửa 1 câu, lưu, F5 trang deck vẫn thấy câu đã sửa.
   - Commit: `feat(import): edit parsed questions and save deck (T3.4)`

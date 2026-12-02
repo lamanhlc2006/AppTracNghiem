@@ -325,3 +325,15 @@ PHASE 2 XONG — CHỜ REVIEW
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (109 passed) · build ✅
 - Quyết định riêng / lệch so với Spec: không có
 - Còn tồn / cần reviewer xem: không có
+
+### T3.4 — Sửa trong trang xem trước + Lưu — DONE
+- Ngày: 02/12/2026 23:37
+- File thay đổi: src/components/ConfirmDialog.tsx, src/lib/strings.ts, src/features/import/ImportPreviewPage.tsx, src/features/import/ImportPreviewPage.test.tsx
+- Đã làm:
+  - Tạo modal xác nhận `ConfirmDialog` (`src/components/ConfirmDialog.tsx`, hỗ trợ phím Esc, không dùng `window.confirm`).
+  - Bổ sung form sửa trực tiếp từng câu trong `ImportPreviewPage` (sửa nội dung, thêm/sửa/xoá đáp án, checkbox chọn nhiều đáp án đúng, sửa giải thích; tự bỏ cờ cần kiểm tra khi ≥ 2 đáp án và ≥ 1 đáp án đúng), nút Loại bỏ / Khôi phục, hỏi xác nhận khi "Phân tích lại" nếu đã có chỉnh sửa.
+  - Nút "Lưu bộ đề" gọi `createDeckFromParsed` lưu vào Dexie và chuyển sang `#/deck/:id`.
+  - Bổ sung 2 component tests trong `ImportPreviewPage.test.tsx` (kiểm tra sửa câu multi-answer + loại bỏ câu + lưu vào IndexedDB; kiểm tra modal xác nhận khi phân tích lại).
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (111 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: `DeckDetailPage` vẫn đang là trang placeholder tới T4.2, dữ liệu đã lưu được xác nhận trực tiếp qua IndexedDB trong test.
+- Còn tồn / cần reviewer xem: không có
