@@ -9,7 +9,7 @@
 |---|---|---|
 | 0 — Khởi tạo | Xong — chờ review | ĐẠT (02/12/2026) |
 | 1 — Parser lõi | Xong — chờ review | ĐẠT (02/12/2026) |
-| 2 — Đọc DOCX | Đang làm | — |
+| 2 — Đọc DOCX | Xong — chờ review | — |
 | 3 — UI nhập tài liệu | Chưa bắt đầu | — |
 | 4 — Thư viện & bộ đề | Chưa bắt đầu | — |
 | 5 — Luyện tập | Chưa bắt đầu | — |
@@ -279,3 +279,16 @@ PHASE 1 XONG — CHỜ REVIEW
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (88 passed) · build ✅
 - Quyết định riêng / lệch so với Spec: không có
 - Còn tồn / cần reviewer xem: không có
+
+### T2.5 — importFile.ts (điều phối + lỗi) — DONE
+- Ngày: 02/12/2026 23:22
+- File thay đổi: src/import/types.ts, src/import/importFile.ts, src/import/importFile.test.ts, src/lib/strings.ts, tests/fixtures/generate.ts, tests/fixtures/d9-fake.docx
+- Đã làm:
+  - Định nghĩa `ImportErrorCode` trong `src/import/types.ts` và bổ sung thông báo tiếng Việt theo Spec 6.4 vào `STRINGS.importErrors` trong `src/lib/strings.ts`.
+  - Tạo `importFile(file, opts?)` trong `src/import/importFile.ts`: kiểm tra giới hạn > 50 MB (`FILE_TOO_LARGE`), `.doc` (`DOC_LEGACY`), `.pdf`/đuôi khác (`UNSUPPORTED_TYPE` tạm cho tới T10.2), magic bytes ZIP `PK\x03\x04` và lỗi giải nén/XML (`CORRUPTED`), kết quả rỗng (`NO_QUESTIONS`).
+  - Sinh `d9-fake.docx` qua `tests/fixtures/generate.ts` và viết 6 tests trong `importFile.test.ts` (d1 ok, D9 `CORRUPTED`, `.doc` `DOC_LEGACY`, `UNSUPPORTED_TYPE`, `FILE_TOO_LARGE`, `NO_QUESTIONS`).
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (94 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: không có
+- Còn tồn / cần reviewer xem: không có
+
+PHASE 2 XONG — CHỜ REVIEW

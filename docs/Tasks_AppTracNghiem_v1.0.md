@@ -228,7 +228,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Xong khi: test đơn vị cho `docxNumbering` (decimal, upperLetter, lowerLetter, restart level con, startOverride) + d6 parse đúng.
   - Commit: `feat(docx): resolve word auto-numbering (T2.4)`
 
-- [ ] **T2.5 — importFile.ts (điều phối + lỗi)**
+- [x] **T2.5 — importFile.ts (điều phối + lỗi)**
   - Đọc Spec: 6, 6.4
   - Làm: `src/import/importFile.ts` — `importFile(file: File, opts?): Promise<{ ok: true; result: ParseResult; lines: DocLine[] } | { ok: false; code: ImportErrorCode }>`. Kiểm tra magic bytes, đuôi `.doc` → `DOC_LEGACY`, > 50 MB → `FILE_TOO_LARGE`, không có câu → `NO_QUESTIONS`. PDF chưa làm → tạm trả `UNSUPPORTED_TYPE` (sẽ nối ở T10.2). Thêm `d9-fake.docx` (file text đổi đuôi) vào fixture. Đưa thông báo tiếng Việt Spec 6.4 vào `strings.ts`.
   - Xong khi: test D9 → `CORRUPTED`; file `.doc` → `DOC_LEGACY`; d1 → ok.

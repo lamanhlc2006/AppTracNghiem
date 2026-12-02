@@ -276,8 +276,14 @@ async function main(): Promise<void> {
     };
   }
 
+  await writeFile(
+    path.join(outDir, 'd9-fake.docx'),
+    'Đây là file văn bản thuần được đổi đuôi thành .docx để kiểm tra lỗi CORRUPTED.\n',
+    'utf8',
+  );
+
   await writeFile(path.join(outDir, 'expected.json'), `${JSON.stringify(expected, null, 2)}\n`);
-  console.log(`Generated ${specs.length} docx fixtures in ${outDir}`);
+  console.log(`Generated ${specs.length} docx fixtures + d9-fake.docx in ${outDir}`);
 }
 
 main().catch((err) => {

@@ -21,4 +21,14 @@ export const STRINGS = {
     notFoundDescription: 'Đường dẫn này không tồn tại.',
     backHome: 'Về trang chủ',
   },
+  importErrors: {
+    DOC_LEGACY:
+      'File .doc (Word cũ) chưa được hỗ trợ. Hãy mở bằng Word → Lưu thành (Save As) → chọn định dạng .docx.',
+    UNSUPPORTED_TYPE: 'Chỉ hỗ trợ file .docx và .pdf.',
+    CORRUPTED: 'Không đọc được file. File có thể bị hỏng.',
+    PDF_NO_TEXT: 'PDF này là ảnh scan, không có chữ để đọc.',
+    PDF_ENCRYPTED: 'PDF có mật khẩu, hãy bỏ mật khẩu rồi thử lại.',
+    NO_QUESTIONS: 'Không tìm thấy câu hỏi nào. Xem mục "Định dạng tài liệu được hỗ trợ".',
+    FILE_TOO_LARGE: 'File lớn hơn 50 MB.',
+  },
 } as const;

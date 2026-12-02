@@ -57,3 +57,12 @@ export interface ParseOptions {
   maxOptions?: number; // mặc định 8 (A–H)
   flags?: DocxFlags;
 }
+
+export type ImportErrorCode =
+  | 'DOC_LEGACY'
+  | 'UNSUPPORTED_TYPE'
+  | 'CORRUPTED'
+  | 'PDF_NO_TEXT'
+  | 'PDF_ENCRYPTED'
+  | 'NO_QUESTIONS'
+  | 'FILE_TOO_LARGE';
