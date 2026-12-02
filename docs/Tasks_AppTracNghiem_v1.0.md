@@ -106,7 +106,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Xong khi: bộ kiểm tra 4 lệnh (mục A.5) pass.
   - Commit: `test: set up vitest (T0.4)`
 
-- [ ] **T0.5 — Tailwind CSS + theme tokens**
+- [x] **T0.5 — Tailwind CSS + theme tokens**
   - Làm: cài Tailwind theo hướng dẫn chính thức cho Vite. Dark mode bằng class `dark` trên `<html>`. Thêm CSS cho safe-area (`padding: env(safe-area-inset-*)`) ở layout gốc. Font hệ thống (không tải font từ mạng).
   - Xong khi: một nút mẫu có class Tailwind hiển thị đúng; thêm class `dark` vào `<html>` bằng DevTools thì đổi màu.
   - Commit: `feat(ui): add tailwind and theme base (T0.5)`

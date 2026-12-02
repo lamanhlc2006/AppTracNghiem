@@ -75,3 +75,15 @@
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (2 passed) · build ✅
 - Quyết định riêng / lệch so với Spec: không có
 - Còn tồn / cần reviewer xem: không có
+
+### T0.5 — Tailwind CSS + theme tokens — DONE
+- Ngày: 02/12/2026 22:38
+- File thay đổi: package.json, package-lock.json, vite.config.ts, src/index.css, src/App.tsx
+- Đã làm:
+  - Cài `tailwindcss` và `@tailwindcss/vite`, tích hợp plugin vào `vite.config.ts`.
+  - Cấu hình Tailwind v4 trong `src/index.css` với `@custom-variant dark (&:where(.dark, .dark *))` để điều khiển dark mode qua class `dark` trên `<html>`.
+  - Khai báo biến theme (`--font-scale`, `--color-*`), font hệ thống, và `.safe-area-root` (`env(safe-area-inset-*)`).
+  - Thêm nút mẫu dùng class Tailwind và dark mode trong `src/App.tsx`.
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (2 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: không có
+- Còn tồn / cần reviewer xem: không có
