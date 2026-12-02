@@ -1,18 +1,34 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { ParsedQuestion } from '../../import/types';
+import { newId } from '../../lib/id';
 import { db } from '../db';
-import { createDeckFromParsed, getDeck, listDecks } from './deckRepo';
-import { getQuestionsByDeck } from './questionRepo';
+import { createDeckFromParsed, deleteDeck, getDeck, listDecks, renameDeck } from './deckRepo';
+import { addQuestion, deleteQuestion, getQuestionsByDeck } from './questionRepo';
 import { setSetting } from './settingsRepo';
 
 afterEach(async () => {
-  await db.transaction('rw', db.decks, db.questions, db.sourceFiles, db.settings, async () => {
-    await db.questions.clear();
-    await db.sourceFiles.clear();
-    await db.decks.clear();
-    await db.settings.clear();
-  });
+  await db.transaction(
+    'rw',
+    [
+      db.decks,
+      db.questions,
+      db.attempts,
+      db.attemptAnswers,
+      db.reviewStates,
+      db.sourceFiles,
+      db.settings,
+    ],
+    async () => {
+      await db.questions.clear();
+      await db.attempts.clear();
+      await db.attemptAnswers.clear();
+      await db.reviewStates.clear();
+      await db.sourceFiles.clear();
+      await db.decks.clear();
+      await db.settings.clear();
+    },
+  );
 });
 
 describe('deckRepo & questionRepo', () => {
@@ -132,5 +148,92 @@ describe('deckRepo & questionRepo', () => {
     const deckId2 = await createDeckFromParsed('Deck 2', 'docx', file.name, sample, file);
     const savedFiles2 = await db.sourceFiles.where('deckId').equals(deckId2).toArray();
     expect(savedFiles2).toHaveLength(0);
+  });
+
+  it('renames deck, adds/deletes single questions updating questionCount, and cascade-deletes deck across all tables', async () => {
+    const sample: ParsedQuestion[] = [
+      {
+        sourceNumber: 1,
+        text: '1 + 1 = ?',
+        options: [
+          { label: 'A', text: '1', lockPosition: false },
+          { label: 'B', text: '2', lockPosition: false },
+        ],
+        correctLabels: ['B'],
+        type: 'single',
+        warnings: [],
+        lineRange: [0, 3],
+      },
+    ];
+
+    const file1 = new File([new Uint8Array([0x50, 0x4b, 0x03, 0x04])], 'd1.docx');
+    const file2 = new File([new Uint8Array([0x50, 0x4b, 0x03, 0x04])], 'd2.docx');
+    const deck1Id = await createDeckFromParsed('Deck cũ', 'docx', file1.name, sample, file1);
+    const deck2Id = await createDeckFromParsed('Deck giữ lại', 'docx', file2.name, sample, file2);
+
+    await renameDeck(deck1Id, 'Deck mới');
+    expect((await getDeck(deck1Id))?.name).toBe('Deck mới');
+
+    // Add and delete a single question
+    const addedId = await addQuestion(deck1Id, {
+      text: 'Câu thêm tay?',
+      options: [
+        { text: 'Đúng', lockPosition: false },
+        { text: 'Sai', lockPosition: false },
+      ],
+      correctIndexes: [0],
+    });
+    expect((await getDeck(deck1Id))?.questionCount).toBe(2);
+
+    const deck1Questions = await getQuestionsByDeck(deck1Id);
+    const q1 = deck1Questions[0]!;
+    const attemptId = newId();
+    await db.attempts.add({
+      id: attemptId,
+      deckId: deck1Id,
+      mode: 'practice',
+      startedAt: Date.now(),
+      total: 1,
+      correct: 1,
+      settings: { shuffleQuestions: true, shuffleOptions: true },
+    });
+    await db.attemptAnswers.add({
+      id: newId(),
+      attemptId,
+      questionId: q1.id,
+      deckId: deck1Id,
+      selectedOptionIds: q1.correctOptionIds,
+      isCorrect: true,
+      answeredAt: Date.now(),
+      timeMs: 1000,
+    });
+    await db.reviewStates.add({
+      questionId: q1.id,
+      deckId: deck1Id,
+      box: 2,
+      dueAt: Date.now(),
+      timesSeen: 1,
+      timesCorrect: 1,
+      timesWrong: 0,
+      lastResult: 'correct',
+    });
+
+    await deleteQuestion(addedId);
+    expect((await getDeck(deck1Id))?.questionCount).toBe(1);
+
+    // Cascade delete deck1
+    await deleteDeck(deck1Id);
+
+    expect(await getDeck(deck1Id)).toBeUndefined();
+    expect(await db.questions.where('deckId').equals(deck1Id).count()).toBe(0);
+    expect(await db.attempts.where('deckId').equals(deck1Id).count()).toBe(0);
+    expect(await db.attemptAnswers.where('deckId').equals(deck1Id).count()).toBe(0);
+    expect(await db.reviewStates.where('deckId').equals(deck1Id).count()).toBe(0);
+    expect(await db.sourceFiles.where('deckId').equals(deck1Id).count()).toBe(0);
+
+    // Ensure deck2 remained untouched
+    expect(await getDeck(deck2Id)).toBeDefined();
+    expect(await db.questions.where('deckId').equals(deck2Id).count()).toBe(1);
+    expect(await db.sourceFiles.where('deckId').equals(deck2Id).count()).toBe(1);
   });
 });

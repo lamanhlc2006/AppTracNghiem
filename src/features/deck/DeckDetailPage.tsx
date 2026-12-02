@@ -1,11 +1,18 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router';
-import { getDeck } from '../../db/repositories/deckRepo';
-import { getQuestionsByDeck, toggleQuestionBookmark } from '../../db/repositories/questionRepo';
+import { Link, useNavigate, useParams } from 'react-router';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { deleteDeck, getDeck, renameDeck } from '../../db/repositories/deckRepo';
+import {
+  addQuestion,
+  deleteQuestion,
+  getQuestionsByDeck,
+  toggleQuestionBookmark,
+} from '../../db/repositories/questionRepo';
 import { formatDate } from '../../lib/date';
 import { stripDiacritics } from '../../lib/format';
 import { STRINGS } from '../../lib/strings';
+import { QuestionForm, type QuestionFormSubmitData } from './QuestionForm';
 
 type QuestionFilter = 'all' | 'bookmarked' | 'needsReview';
 
@@ -14,6 +21,7 @@ const PAGE_SIZE = 50;
 
 export function DeckDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
 
   const data = useLiveQuery(async () => {
     if (!id) {
@@ -26,6 +34,14 @@ export function DeckDetailPage() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<QuestionFilter>('all');
   const [page, setPage] = useState(1);
+
+  const [renaming, setRenaming] = useState(false);
+  const [renameValue, setRenameValue] = useState('');
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [addingQuestion, setAddingQuestion] = useState(false);
+  const [confirmDeleteDeck, setConfirmDeleteDeck] = useState(false);
+  const [deletingDeckRedirect, setDeletingDeckRedirect] = useState(false);
+  const [questionToDelete, setQuestionToDelete] = useState<string | null>(null);
 
   const counts = useMemo(() => {
     const questions = data?.questions ?? [];
@@ -58,6 +74,10 @@ export function DeckDetailPage() {
     return filteredQuestions.slice(start, start + PAGE_SIZE);
   }, [filteredQuestions, safePage]);
 
+  if (deletingDeckRedirect) {
+    return null;
+  }
+
   if (!data) {
     return null;
   }
@@ -86,16 +106,107 @@ export function DeckDetailPage() {
     STRINGS.deckDetail.modes.bookmark,
   ];
 
+  const handleStartRename = () => {
+    setRenameValue(deck.name);
+    setRenaming(true);
+  };
+
+  const handleConfirmRename = async () => {
+    const trimmed = renameValue.trim();
+    if (trimmed) {
+      await renameDeck(deck.id, trimmed);
+    }
+    setRenaming(false);
+  };
+
+  const handleDeleteDeck = async () => {
+    setConfirmDeleteDeck(false);
+    setDeletingDeckRedirect(true);
+    await deleteDeck(deck.id);
+    navigate('/', { replace: true });
+  };
+
+  const handleAddQuestion = async (form: QuestionFormSubmitData) => {
+    if (addingQuestion) return;
+    setAddingQuestion(true);
+    try {
+      await addQuestion(deck.id, {
+        text: form.text,
+        options: form.options.map((opt) => ({
+          text: opt.text,
+          lockPosition: opt.lockPosition,
+        })),
+        correctIndexes: form.correctIndexes,
+        explanation: form.explanation,
+      });
+      setShowAddForm(false);
+    } finally {
+      setAddingQuestion(false);
+    }
+  };
+
+  const handleConfirmDeleteQuestion = async () => {
+    if (!questionToDelete) return;
+    const target = questionToDelete;
+    setQuestionToDelete(null);
+    await deleteQuestion(target);
+  };
+
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-semibold">{deck.name}</h2>
-        <Link
-          to="/"
-          className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-        >
-          {STRINGS.pages.backHome}
-        </Link>
+        {renaming ? (
+          <div className="flex flex-1 flex-wrap items-center gap-2">
+            <input
+              type="text"
+              aria-label={STRINGS.deckDetail.renameLabel}
+              value={renameValue}
+              onChange={(e) => setRenameValue(e.target.value)}
+              className="min-h-11 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+            />
+            <button
+              type="button"
+              onClick={() => void handleConfirmRename()}
+              className="inline-flex min-h-11 items-center rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700"
+            >
+              {STRINGS.deckDetail.renameSaveButton}
+            </button>
+            <button
+              type="button"
+              onClick={() => setRenaming(false)}
+              className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              {STRINGS.importPreview.cancelButton}
+            </button>
+          </div>
+        ) : (
+          <h2 className="text-xl font-semibold">{deck.name}</h2>
+        )}
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {!renaming && (
+            <button
+              type="button"
+              onClick={handleStartRename}
+              className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              {STRINGS.deckDetail.renameButton}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setConfirmDeleteDeck(true)}
+            className="inline-flex min-h-11 items-center rounded-lg border border-red-300 px-3 text-xs font-medium text-red-700 hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/40"
+          >
+            {STRINGS.deckDetail.deleteDeckButton}
+          </button>
+          <Link
+            to="/"
+            className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+          >
+            {STRINGS.pages.backHome}
+          </Link>
+        </div>
       </div>
 
       <section className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-4 text-sm dark:border-slate-800 dark:bg-slate-900">
@@ -139,6 +250,37 @@ export function DeckDetailPage() {
       </section>
 
       <section className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => setShowAddForm((prev) => !prev)}
+            className="inline-flex min-h-11 items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-400"
+          >
+            {STRINGS.deckDetail.addQuestionButton}
+          </button>
+        </div>
+
+        {showAddForm && (
+          <div className="rounded-xl border border-blue-200 bg-white p-4 dark:border-blue-900 dark:bg-slate-900">
+            <h3 className="mb-3 text-sm font-semibold">{STRINGS.deckDetail.addQuestionTitle}</h3>
+            <QuestionForm
+              initialValue={{
+                text: '',
+                options: [
+                  { text: '', correct: false },
+                  { text: '', correct: false },
+                  { text: '', correct: false },
+                  { text: '', correct: false },
+                ],
+              }}
+              submitLabel={STRINGS.questionEdit.saveButton}
+              submitting={addingQuestion}
+              onSubmit={handleAddQuestion}
+              onCancel={() => setShowAddForm(false)}
+            />
+          </div>
+        )}
+
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <input
             type="search"
@@ -238,6 +380,13 @@ export function DeckDetailPage() {
                       >
                         {STRINGS.deckDetail.editQuestionLink}
                       </Link>
+                      <button
+                        type="button"
+                        onClick={() => setQuestionToDelete(q.id)}
+                        className="inline-flex min-h-11 items-center rounded-lg border border-red-300 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/40"
+                      >
+                        {STRINGS.deckDetail.deleteQuestionButton}
+                      </button>
                     </div>
                   </div>
 
@@ -309,6 +458,26 @@ export function DeckDetailPage() {
           </div>
         )}
       </section>
+
+      <ConfirmDialog
+        open={confirmDeleteDeck}
+        title={STRINGS.deckDetail.deleteDeckConfirmTitle}
+        message={STRINGS.deckDetail.deleteDeckConfirmMessage}
+        confirmLabel={STRINGS.deckDetail.deleteDeckConfirmAction}
+        danger
+        onConfirm={() => void handleDeleteDeck()}
+        onCancel={() => setConfirmDeleteDeck(false)}
+      />
+
+      <ConfirmDialog
+        open={questionToDelete !== null}
+        title={STRINGS.deckDetail.deleteQuestionConfirmTitle}
+        message={STRINGS.deckDetail.deleteQuestionConfirmMessage}
+        confirmLabel={STRINGS.deckDetail.deleteQuestionConfirmAction}
+        danger
+        onConfirm={() => void handleConfirmDeleteQuestion()}
+        onCancel={() => setQuestionToDelete(null)}
+      />
     </div>
   );
 }

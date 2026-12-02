@@ -110,13 +110,10 @@ export interface UpdateQuestionInput {
   explanation?: string;
 }
 
-/** Update an existing question, recomputing `needsReview`, warnings, and `updatedAt`. */
-export async function updateQuestion(id: ID, input: UpdateQuestionInput): Promise<void> {
-  const existing = await db.questions.get(id);
-  if (!existing) {
-    throw new Error('Question not found');
-  }
-
+function resolveQuestionFields(
+  input: UpdateQuestionInput,
+  existingWarnings: readonly string[] = [],
+) {
   const options: QuestionOption[] = input.options.map((opt) => {
     const item: QuestionOption = {
       id: opt.id ?? newId(),
@@ -136,7 +133,7 @@ export async function updateQuestion(id: ID, input: UpdateQuestionInput): Promis
     }
   }
 
-  const warnings = (existing.warnings ?? []).filter((w) => !REVIEW_WARNING_CODES.has(w));
+  const warnings = existingWarnings.filter((w) => !REVIEW_WARNING_CODES.has(w));
   if (options.length < 2) {
     warnings.push('TOO_FEW_OPTIONS');
   }
@@ -144,14 +141,31 @@ export async function updateQuestion(id: ID, input: UpdateQuestionInput): Promis
     warnings.push('NO_CORRECT_ANSWER');
   }
 
+  return {
+    options,
+    correctOptionIds,
+    type: (correctOptionIds.length > 1 ? 'multi' : 'single') as 'single' | 'multi',
+    warnings,
+    needsReview: computeNeedsReview(options.length, correctOptionIds.length, warnings),
+  };
+}
+
+/** Update an existing question, recomputing `needsReview`, warnings, and `updatedAt`. */
+export async function updateQuestion(id: ID, input: UpdateQuestionInput): Promise<void> {
+  const existing = await db.questions.get(id);
+  if (!existing) {
+    throw new Error('Question not found');
+  }
+
+  const resolved = resolveQuestionFields(input, existing.warnings);
   const now = Date.now();
   const updated: Question = {
     ...existing,
     text: input.text,
-    options,
-    correctOptionIds,
-    type: correctOptionIds.length > 1 ? 'multi' : 'single',
-    needsReview: computeNeedsReview(options.length, correctOptionIds.length, warnings),
+    options: resolved.options,
+    correctOptionIds: resolved.correctOptionIds,
+    type: resolved.type,
+    needsReview: resolved.needsReview,
     updatedAt: now,
   };
 
@@ -161,11 +175,68 @@ export async function updateQuestion(id: ID, input: UpdateQuestionInput): Promis
     delete updated.explanation;
   }
 
-  if (warnings.length > 0) {
-    updated.warnings = warnings;
+  if (resolved.warnings.length > 0) {
+    updated.warnings = resolved.warnings;
   } else {
     delete updated.warnings;
   }
 
   await db.questions.put(updated);
+}
+
+/** Add a new manual question to a deck and update `deck.questionCount`. */
+export async function addQuestion(deckId: ID, input: UpdateQuestionInput): Promise<ID> {
+  const id = newId();
+  const now = Date.now();
+  const resolved = resolveQuestionFields(input);
+
+  await db.transaction('rw', db.decks, db.questions, async () => {
+    const existing = await db.questions.where('deckId').equals(deckId).toArray();
+    const maxOrder = existing.reduce((max, q) => (q.order > max ? q.order : max), 0);
+
+    const question: Question = {
+      id,
+      deckId,
+      order: maxOrder + 1,
+      text: input.text,
+      options: resolved.options,
+      correctOptionIds: resolved.correctOptionIds,
+      type: resolved.type,
+      bookmarked: 0,
+      needsReview: resolved.needsReview,
+      createdAt: now,
+      updatedAt: now,
+    };
+    if (input.explanation) {
+      question.explanation = input.explanation;
+    }
+    if (resolved.warnings.length > 0) {
+      question.warnings = resolved.warnings;
+    }
+
+    await db.questions.add(question);
+    await db.decks.update(deckId, {
+      questionCount: existing.length + 1,
+      updatedAt: now,
+    });
+  });
+
+  return id;
+}
+
+/** Delete a single question and update `deck.questionCount` in one transaction. */
+export async function deleteQuestion(id: ID): Promise<void> {
+  await db.transaction('rw', db.decks, db.questions, db.reviewStates, async () => {
+    const question = await db.questions.get(id);
+    if (!question) {
+      return;
+    }
+    await db.questions.delete(id);
+    await db.reviewStates.delete(id);
+    const remaining = await db.questions.where('deckId').equals(question.deckId).count();
+    await db.decks.update(question.deckId, {
+      questionCount: remaining,
+      updatedAt: Date.now(),
+    });
+  });
 }

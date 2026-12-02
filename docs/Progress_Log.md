@@ -11,7 +11,7 @@
 | 1 — Parser lõi | Xong — chờ review | ĐẠT (02/12/2026) |
 | 2 — Đọc DOCX | Xong — chờ review | ĐẠT (02/12/2026) |
 | 3 — UI nhập tài liệu | Xong — chờ review | ĐẠT (02/12/2026) |
-| 4 — Thư viện & bộ đề | Đang làm | — |
+| 4 — Thư viện & bộ đề | Xong — chờ review | — |
 | 5 — Luyện tập | Chưa bắt đầu | — |
 | 6 — Thi thử | Chưa bắt đầu | — |
 | 7 — Chế độ ôn | Chưa bắt đầu | — |
@@ -383,3 +383,17 @@ PHASE 3 XONG — CHỜ REVIEW
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (123 passed) · build ✅
 - Quyết định riêng / lệch so với Spec: không có
 - Còn tồn / cần reviewer xem: không có
+
+### T4.4 — Đổi tên, xoá deck (cascade), thêm câu thủ công — DONE
+- Ngày: 02/12/2026 23:54
+- File thay đổi: src/db/repositories/deckRepo.ts, src/db/repositories/questionRepo.ts, src/db/repositories/deckRepo.test.ts, src/lib/strings.ts, src/features/deck/DeckDetailPage.tsx, src/features/deck/DeckDetailPage.test.tsx
+- Đã làm:
+  - Thêm `renameDeck` và `deleteDeck` (xoá cascade `questions`, `attempts`, `attemptAnswers`, `reviewStates`, `sourceFiles` và `decks` trong 1 transaction) vào `deckRepo.ts`.
+  - Thêm `addQuestion` và `deleteQuestion` vào `questionRepo.ts` (tự động cập nhật `deck.questionCount` và tách helper dùng chung `resolveQuestionFields`).
+  - Bổ sung UI đổi tên bộ đề, xoá bộ đề (có `ConfirmDialog`), "+ Thêm câu hỏi" mở `QuestionForm` trống và xoá câu lẻ trong `DeckDetailPage.tsx`.
+  - Bổ sung test cascade delete mọi bảng trong `deckRepo.test.ts` và test luồng đổi tên/thêm/xoá câu/xoá deck trong `DeckDetailPage.test.tsx`.
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (125 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: không có
+- Còn tồn / cần reviewer xem: không có
+
+PHASE 4 XONG — CHỜ REVIEW

@@ -85,3 +85,31 @@ export async function getDeck(id: ID): Promise<Deck | undefined> {
 export async function listDecks(): Promise<Deck[]> {
   return db.decks.orderBy('updatedAt').reverse().toArray();
 }
+
+/** Rename a deck and bump `updatedAt`. */
+export async function renameDeck(id: ID, name: string): Promise<void> {
+  const cleanName = name.trim();
+  if (!cleanName) {
+    return;
+  }
+  await db.decks.update(id, { name: cleanName, updatedAt: Date.now() });
+}
+
+/**
+ * Delete a deck and cascade-delete all associated records in a single transaction:
+ * questions, attempts, attemptAnswers, reviewStates, and sourceFiles.
+ */
+export async function deleteDeck(id: ID): Promise<void> {
+  await db.transaction(
+    'rw',
+    [db.decks, db.questions, db.attempts, db.attemptAnswers, db.reviewStates, db.sourceFiles],
+    async () => {
+      await db.questions.where('deckId').equals(id).delete();
+      await db.attempts.where('deckId').equals(id).delete();
+      await db.attemptAnswers.where('deckId').equals(id).delete();
+      await db.reviewStates.where('deckId').equals(id).delete();
+      await db.sourceFiles.where('deckId').equals(id).delete();
+      await db.decks.delete(id);
+    },
+  );
+}

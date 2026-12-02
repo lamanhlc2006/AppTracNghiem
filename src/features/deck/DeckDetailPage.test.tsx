@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
 import { db } from '../../db/db';
@@ -127,5 +127,80 @@ describe('DeckDetailPage', () => {
     fireEvent.click(screen.getByRole('button', { name: STRINGS.deckDetail.nextPage }));
     expect(screen.getByText('Nội dung câu 51')).toBeInTheDocument();
     expect(screen.getByText('Trang 2 / 5')).toBeInTheDocument();
+  });
+
+  it('renames deck, adds a manual question, deletes a question, and deletes the deck', async () => {
+    const sample: ParsedQuestion[] = [
+      {
+        sourceNumber: 1,
+        text: 'Câu gốc?',
+        options: [
+          { label: 'A', text: 'Một', lockPosition: false },
+          { label: 'B', text: 'Hai', lockPosition: false },
+        ],
+        correctLabels: ['A'],
+        type: 'single',
+        warnings: [],
+        lineRange: [0, 3],
+      },
+    ];
+
+    const deckId = await createDeckFromParsed('Tên ban đầu', 'docx', undefined, sample);
+    renderDeckDetail(deckId);
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Tên ban đầu' })).toBeInTheDocument();
+    });
+
+    // Rename deck
+    fireEvent.click(screen.getByRole('button', { name: STRINGS.deckDetail.renameButton }));
+    fireEvent.change(screen.getByLabelText(STRINGS.deckDetail.renameLabel), {
+      target: { value: 'Tên sau đổi' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: STRINGS.deckDetail.renameSaveButton }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Tên sau đổi' })).toBeInTheDocument();
+    });
+
+    // Add manual question
+    fireEvent.click(screen.getByRole('button', { name: STRINGS.deckDetail.addQuestionButton }));
+    fireEvent.change(screen.getByLabelText(STRINGS.importPreview.questionTextLabel), {
+      target: { value: 'Câu thêm mới?' },
+    });
+    const optionInputs = screen.getAllByPlaceholderText(STRINGS.importPreview.optionPlaceholder);
+    fireEvent.change(optionInputs[0]!, { target: { value: 'Đáp án 1' } });
+    fireEvent.change(optionInputs[1]!, { target: { value: 'Đáp án 2' } });
+    fireEvent.click(screen.getByLabelText(`${STRINGS.importPreview.optionCorrectAria} A`));
+    fireEvent.click(screen.getByRole('button', { name: STRINGS.questionEdit.saveButton }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Câu thêm mới?')).toBeInTheDocument();
+    });
+
+    // Delete first question
+    const delButtons = screen.getAllByRole('button', {
+      name: STRINGS.deckDetail.deleteQuestionButton,
+    });
+    fireEvent.click(delButtons[0]!);
+    const qDialog = screen.getByRole('dialog');
+    fireEvent.click(
+      within(qDialog).getByRole('button', { name: STRINGS.deckDetail.deleteQuestionConfirmAction }),
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByText('Câu gốc?')).not.toBeInTheDocument();
+    });
+
+    // Delete entire deck
+    fireEvent.click(screen.getByRole('button', { name: STRINGS.deckDetail.deleteDeckButton }));
+    const deckDialog = screen.getByRole('dialog');
+    fireEvent.click(
+      within(deckDialog).getByRole('button', { name: STRINGS.deckDetail.deleteDeckConfirmAction }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Home')).toBeInTheDocument();
+    });
   });
 });

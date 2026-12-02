@@ -288,7 +288,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Làm: tái sử dụng form sửa ở T3.4 (tách thành `src/features/deck/QuestionForm.tsx` dùng chung). Lưu → cập nhật `updatedAt`, tính lại `needsReview`.
   - Commit: `feat(deck): edit single question (T4.3)`
 
-- [ ] **T4.4 — Đổi tên, xoá deck (cascade), thêm câu thủ công**
+- [x] **T4.4 — Đổi tên, xoá deck (cascade), thêm câu thủ công**
   - Đọc Spec: 5.2
   - Làm: `deleteDeck(id)` xoá trong 1 transaction: questions, attempts, attemptAnswers, reviewStates, sourceFiles. Đổi tên deck. Nút "Thêm câu hỏi" mở form trống. Xoá câu lẻ (cập nhật `questionCount`).
   - Xong khi: test repo: xoá deck → không còn bản ghi nào có `deckId` đó ở mọi bảng.
