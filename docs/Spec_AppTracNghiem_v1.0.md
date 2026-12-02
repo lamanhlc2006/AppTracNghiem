@@ -394,7 +394,7 @@ export interface ParseResult {
 | `NO_QUESTIONS` | Không tìm thấy câu hỏi nào. Xem mục "Định dạng tài liệu được hỗ trợ". |
 | `FILE_TOO_LARGE` | File lớn hơn 50 MB. |
 
-Parse chạy trong **Web Worker** nếu file > 2 MB để không đơ UI; luôn có thanh tiến trình/spinner.
+Luôn có thanh tiến trình/spinner khi đang đọc file. **Không** chạy extractor DOCX trong Web Worker: `DOMParser` không tồn tại trong worker (cập nhật sau review Phase 2). Chạy trên luồng chính, `await` một nhịp (`setTimeout 0`) trước khi bắt đầu để spinner kịp hiện.
 
 ---
 

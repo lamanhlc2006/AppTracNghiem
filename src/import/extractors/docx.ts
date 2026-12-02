@@ -121,7 +121,25 @@ function parseRPr(rPr: Element | null): RunStyle {
 
 interface StyleEntry {
   runStyle: RunStyle;
+  hidden?: boolean;
   numPr?: { numId?: string; ilvl?: number };
+}
+
+/** Text a user hid in Word (w:vanish) must never reach the quiz. */
+function parseHidden(rPr: Element | null): boolean | undefined {
+  if (!rPr) {
+    return undefined;
+  }
+  const vanish = findDirectChild(rPr, W_NS, 'vanish');
+  return vanish ? parseToggle(vanish) : undefined;
+}
+
+/** Thrown when a ZIP file is not a Word document (no word/document.xml). */
+export class NotDocxError extends Error {
+  constructor() {
+    super('Missing word/document.xml');
+    this.name = 'NotDocxError';
+  }
 }
 
 function parseNumPr(pPr: Element | null): { numId?: string; ilvl?: number } | undefined {
@@ -158,6 +176,7 @@ function buildStyleMap(stylesXml: Document | null): Map<string, StyleEntry> {
     if (rPr || numPr) {
       map.set(styleId, {
         runStyle: parseRPr(rPr),
+        hidden: parseHidden(rPr),
         numPr,
       });
     }
@@ -240,7 +259,15 @@ function extractParagraph(
     ? ctx.numbering.nextLabel(effectiveNumId, effectiveIlvl)
     : null;
 
-  let currentRuns: TextRun[] = numberingPrefix ? [{ text: `${numberingPrefix} ` }] : [];
+  // Word draws the auto-number with the paragraph-mark formatting (pPr/rPr), so a bold
+  // or red paragraph also has a bold/red label.
+  const paraMarkRPr = pPr ? findDirectChild(pPr, W_NS, 'rPr') : null;
+  const labelStyle = mergeStyles(pStyle, parseRPr(paraMarkRPr));
+  const pHidden = pStyleEntry?.hidden;
+
+  let currentRuns: TextRun[] = numberingPrefix
+    ? [{ ...labelStyle, text: `${numberingPrefix} ` }]
+    : [];
   let hasImage = false;
   let hasEquation = false;
 
@@ -274,6 +301,11 @@ function extractParagraph(
     const rStyle = rStyleId ? ctx.styleMap.get(rStyleId)?.runStyle : undefined;
     const directStyle = parseRPr(rPr);
     const style = mergeStyles(pStyle, rStyle, directStyle);
+    const hidden =
+      parseHidden(rPr) ?? (rStyleId ? ctx.styleMap.get(rStyleId)?.hidden : undefined) ?? pHidden;
+    if (hidden) {
+      return;
+    }
 
     for (let i = 0; i < rEl.childNodes.length; i++) {
       const child = rEl.childNodes[i]!;
@@ -288,6 +320,10 @@ function extractParagraph(
         appendRunText(currentRuns, style, '-');
       } else if (isWElement(child, 'br') || isWElement(child, 'cr')) {
         flushLine();
+      } else if (isWElement(child, 'object')) {
+        // Embedded OLE object: in exam papers this is almost always a MathType equation.
+        hasEquation = true;
+        appendRunText(currentRuns, style, '[công thức]');
       } else if (isWElement(child, 'drawing') || isWElement(child, 'pict')) {
         hasImage = true;
       } else if (child.localName === 'AlternateContent' && containsImageNode(child)) {
@@ -314,8 +350,13 @@ function extractParagraph(
         }
       } else if (
         isWElement(child, 'ins') ||
+        isWElement(child, 'moveTo') ||
         isWElement(child, 'hyperlink') ||
-        isWElement(child, 'smartTag')
+        isWElement(child, 'smartTag') ||
+        isWElement(child, 'fldSimple') ||
+        isWElement(child, 'customXml') ||
+        isWElement(child, 'dir') ||
+        isWElement(child, 'bdo')
       ) {
         visitContainer(child);
       }
@@ -374,7 +415,7 @@ export async function extractDocx(data: ArrayBuffer): Promise<DocxExtractResult>
   const zip = await JSZip.loadAsync(data);
   const docFile = zip.file('word/document.xml');
   if (!docFile) {
-    throw new Error('Missing word/document.xml');
+    throw new NotDocxError();
   }
 
   const docXml = parseXml(await docFile.async('string'));

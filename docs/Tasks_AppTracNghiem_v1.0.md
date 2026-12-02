@@ -248,6 +248,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
 - [ ] **T3.2 — Trang chọn file**
   - Đọc Spec: 9 (`#/import`), 9.1, 6.4
   - Làm: `src/features/import/ImportPage.tsx` — nút chọn file (accept như Spec 9.1), kéo-thả trên desktop, spinner khi đang xử lý, hiện lỗi tiếng Việt. Thành công → lưu kết quả vào store `zustand` (`src/features/import/importStore.ts`: file, lines, result, options) → chuyển `#/import/preview`.
+  - Lưu ý (sau review Phase 2): gọi `importFile` trên luồng chính, **không** dùng Web Worker (`DOMParser` không có trong worker). Trước khi gọi, `await new Promise((r) => setTimeout(r, 0))` để spinner kịp hiện. Cài `zustand` ở task này.
   - Xong khi: chọn `d1-basic.docx` trên trình duyệt chuyển sang trang preview; chọn file .doc hiện đúng thông báo.
   - Commit: `feat(import): add file picker page (T3.2)`
 

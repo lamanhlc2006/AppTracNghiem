@@ -1,4 +1,4 @@
-import { extractDocx } from './extractors/docx';
+import { extractDocx, NotDocxError } from './extractors/docx';
 import { parseQuestions } from './parser/parseQuestions';
 import type { DocLine, ImportErrorCode, ParseOptions, ParseResult } from './types';
 
@@ -9,19 +9,28 @@ const MAX_FILE_BYTES = 50 * 1024 * 1024;
 export type ImportFileResult =
   { ok: true; result: ParseResult; lines: DocLine[] } | { ok: false; code: ImportErrorCode };
 
-function hasZipMagic(bytes: Uint8Array): boolean {
-  return (
-    bytes.length >= 4 &&
-    bytes[0] === 0x50 &&
-    bytes[1] === 0x4b &&
-    bytes[2] === 0x03 &&
-    bytes[3] === 0x04
-  );
+type FileKind = 'zip' | 'ole' | 'pdf' | 'unknown';
+
+function startsWith(bytes: Uint8Array, signature: number[]): boolean {
+  return bytes.length >= signature.length && signature.every((b, i) => bytes[i] === b);
+}
+
+/**
+ * Detect the real file type from its first bytes. Android file pickers may hand us
+ * names without an extension, and users sometimes rename .doc to .docx.
+ */
+function detectKind(bytes: Uint8Array): FileKind {
+  if (startsWith(bytes, [0x50, 0x4b, 0x03, 0x04])) return 'zip'; // PK\x03\x04
+  if (startsWith(bytes, [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])) return 'ole'; // Word 97-2003
+  if (startsWith(bytes, [0x25, 0x50, 0x44, 0x46])) return 'pdf'; // %PDF
+  return 'unknown';
 }
 
 function getExtension(fileName: string): string {
-  const dot = fileName.lastIndexOf('.');
-  return dot >= 0 ? fileName.slice(dot + 1).toLowerCase() : '';
+  const slash = Math.max(fileName.lastIndexOf('/'), fileName.lastIndexOf('\\'));
+  const base = fileName.slice(slash + 1);
+  const dot = base.lastIndexOf('.');
+  return dot > 0 ? base.slice(dot + 1).toLowerCase() : '';
 }
 
 /**
@@ -33,18 +42,6 @@ export async function importFile(file: File, opts?: ParseOptions): Promise<Impor
   }
 
   const ext = getExtension(file.name);
-  if (ext === 'doc') {
-    return { ok: false, code: 'DOC_LEGACY' };
-  }
-
-  if (ext === 'pdf') {
-    // PDF extractor will be wired in T10.2
-    return { ok: false, code: 'UNSUPPORTED_TYPE' };
-  }
-
-  if (ext !== 'docx') {
-    return { ok: false, code: 'UNSUPPORTED_TYPE' };
-  }
 
   let data: ArrayBuffer;
   try {
@@ -53,9 +50,19 @@ export async function importFile(file: File, opts?: ParseOptions): Promise<Impor
     return { ok: false, code: 'CORRUPTED' };
   }
 
-  const header = new Uint8Array(data.slice(0, 4));
-  if (!hasZipMagic(header)) {
-    return { ok: false, code: 'CORRUPTED' };
+  const kind = detectKind(new Uint8Array(data.slice(0, 8)));
+
+  if (kind === 'ole' || (ext === 'doc' && kind !== 'zip')) {
+    return { ok: false, code: 'DOC_LEGACY' };
+  }
+
+  if (kind === 'pdf') {
+    // PDF extractor will be wired in T10.2
+    return { ok: false, code: 'UNSUPPORTED_TYPE' };
+  }
+
+  if (kind !== 'zip') {
+    return { ok: false, code: ext === 'docx' ? 'CORRUPTED' : 'UNSUPPORTED_TYPE' };
   }
 
   try {
@@ -68,7 +75,11 @@ export async function importFile(file: File, opts?: ParseOptions): Promise<Impor
       return { ok: false, code: 'NO_QUESTIONS' };
     }
     return { ok: true, result, lines: extracted.lines };
-  } catch {
+  } catch (err) {
+    // A ZIP that is not a Word file (.xlsx, .pptx, .zip...) is unsupported, not broken.
+    if (err instanceof NotDocxError && ext !== 'docx') {
+      return { ok: false, code: 'UNSUPPORTED_TYPE' };
+    }
     return { ok: false, code: 'CORRUPTED' };
   }
 }

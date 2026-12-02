@@ -71,3 +71,28 @@ describe('importFile', () => {
     expect(res).toEqual({ ok: false, code: 'NO_QUESTIONS' });
   });
 });
+
+describe('importFile — review fixes (Phase 2)', () => {
+  const OLE = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0, 0, 0];
+
+  it('R-2.2: a .doc renamed to .docx is reported as DOC_LEGACY, not CORRUPTED', async () => {
+    const file = new File([new Uint8Array(OLE)], 'de-thi.docx');
+    expect(await importFile(file)).toEqual({ ok: false, code: 'DOC_LEGACY' });
+  });
+
+  it('R-2.2: a Word file without extension (Android picker) is detected by content', async () => {
+    const buf = await readFile(path.join(FIXTURES_DIR, 'd1-basic.docx'));
+    const file = new File([new Uint8Array(buf)], 'document:1234');
+    const res = await importFile(file);
+    expect(res.ok).toBe(true);
+  });
+
+  it('R-2.2: a ZIP that is not a Word file is UNSUPPORTED_TYPE', async () => {
+    const JSZip = (await import('jszip')).default;
+    const zip = new JSZip();
+    zip.file('xl/workbook.xml', '<workbook/>');
+    const bytes = await zip.generateAsync({ type: 'uint8array' });
+    const file = new File([new Uint8Array(bytes)], 'bang-tinh.xlsx');
+    expect(await importFile(file)).toEqual({ ok: false, code: 'UNSUPPORTED_TYPE' });
+  });
+});

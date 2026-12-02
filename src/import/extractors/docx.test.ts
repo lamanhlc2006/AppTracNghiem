@@ -131,3 +131,61 @@ describe('extractDocx', () => {
     expect(parsed.questions[0]?.warnings).toContain('HAS_EQUATION');
   });
 });
+
+describe('extractDocx — review fixes (Phase 2)', () => {
+  async function extractXml(bodyXml: string, extraFiles: Record<string, string> = {}) {
+    const zip = new JSZip();
+    zip.file(
+      'word/document.xml',
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+      <w:document xmlns:w="${W_NS}" xmlns:m="${M_NS}"><w:body>${bodyXml}</w:body></w:document>`,
+    );
+    for (const [name, content] of Object.entries(extraFiles)) {
+      zip.file(name, content);
+    }
+    return extractDocx(await zip.generateAsync({ type: 'arraybuffer' }));
+  }
+
+  it('R-2.1: skips hidden text (w:vanish), directly or via a character style', async () => {
+    const styles = `<?xml version="1.0" encoding="UTF-8"?>
+      <w:styles xmlns:w="${W_NS}">
+        <w:style w:type="character" w:styleId="An"><w:rPr><w:vanish/></w:rPr></w:style>
+      </w:styles>`;
+    const { lines } = await extractXml(
+      `<w:p><w:r><w:t>D. Con mèo</w:t></w:r></w:p>
+       <w:p><w:r><w:rPr><w:vanish/></w:rPr><w:t>Ghi chú ẩn: đáp án là B</w:t></w:r></w:p>
+       <w:p><w:r><w:t xml:space="preserve">Hiện </w:t></w:r><w:r><w:rPr><w:rStyle w:val="An"/></w:rPr><w:t>ẩn</w:t></w:r></w:p>`,
+      { 'word/styles.xml': styles },
+    );
+    expect(lines.map((l) => l.text)).toEqual(['D. Con mèo', 'Hiện']);
+  });
+
+  it('R-2.3: flags MathType objects (w:object) as equations', async () => {
+    const { lines, flags } = await extractXml(
+      `<w:p><w:r><w:t xml:space="preserve">Câu 1: Tính </w:t></w:r><w:r><w:object><v:shape xmlns:v="urn:schemas-microsoft-com:vml"/></w:object></w:r></w:p>`,
+    );
+    expect(lines[0]?.text).toBe('Câu 1: Tính [công thức]');
+    expect(flags.hasEquation).toEqual([0]);
+  });
+
+  it('R-2.3: reads text inside w:fldSimple and w:customXml', async () => {
+    const { lines } = await extractXml(
+      `<w:p><w:fldSimple w:instr="PAGE"><w:r><w:t>Câu 1</w:t></w:r></w:fldSimple><w:customXml><w:r><w:t>: Hỏi?</w:t></w:r></w:customXml></w:p>`,
+    );
+    expect(lines[0]?.text).toBe('Câu 1: Hỏi?');
+  });
+
+  it('R-2.4: auto-number label takes the paragraph-mark formatting', async () => {
+    const numbering = `<?xml version="1.0" encoding="UTF-8"?>
+      <w:numbering xmlns:w="${W_NS}">
+        <w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="upperLetter"/><w:lvlText w:val="%1."/></w:lvl></w:abstractNum>
+        <w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>
+      </w:numbering>`;
+    const { lines } = await extractXml(
+      `<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr><w:rPr><w:b/></w:rPr></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t>Hà Nội</w:t></w:r></w:p>`,
+      { 'word/numbering.xml': numbering },
+    );
+    expect(lines[0]?.text).toBe('A. Hà Nội');
+    expect(lines[0]?.runs[0]?.bold).toBe(true);
+  });
+});
