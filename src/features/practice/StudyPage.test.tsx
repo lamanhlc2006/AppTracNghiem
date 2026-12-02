@@ -168,3 +168,185 @@ describe('StudyPage (T5.5)', () => {
     expect(attempts[0]!.finishedAt).toBeUndefined();
   });
 });
+
+describe('StudyPage (T5.6)', () => {
+  async function seedMultiDeck() {
+    await setSetting('shuffleQuestions', false);
+    await setSetting('shuffleOptions', false);
+
+    const sample: ParsedQuestion[] = [
+      {
+        sourceNumber: 1,
+        text: 'Chọn tất cả số nguyên tố:',
+        options: [
+          { label: 'A', text: '2', lockPosition: false },
+          { label: 'B', text: '4', lockPosition: false },
+          { label: 'C', text: '5', lockPosition: false },
+        ],
+        correctLabels: ['A', 'C'],
+        explanation: '2 và 5 là số nguyên tố.',
+        type: 'multi',
+        warnings: [],
+        lineRange: [0, 4],
+      },
+      {
+        sourceNumber: 2,
+        text: 'Thủ đô Nhật Bản là?',
+        options: [
+          { label: 'A', text: 'Kyoto', lockPosition: false },
+          { label: 'B', text: 'Tokyo', lockPosition: false },
+        ],
+        correctLabels: ['B'],
+        type: 'single',
+        warnings: [],
+        lineRange: [5, 8],
+      },
+    ];
+
+    return createDeckFromParsed('Đề nhiều đáp án', 'docx', 'multi.docx', sample);
+  }
+
+  it('renders checkboxes and Xác nhận button for multi-answer questions and scores exact set match', async () => {
+    const deckId = await seedMultiDeck();
+    renderPracticeFlow(`/deck/${deckId}`);
+
+    fireEvent.click(await screen.findByRole('button', { name: /Luyện tập/ }));
+    await screen.findByRole('heading', { name: 'Câu 1/2' });
+    expect(screen.getByText(STRINGS.studyPage.multiInstruction)).toBeInTheDocument();
+
+    const confirmBtn = screen.getByRole('button', {
+      name: STRINGS.studyPage.confirmAnswerButton,
+    });
+    expect(confirmBtn).toBeDisabled();
+
+    const checkboxes = screen.getAllByRole('checkbox');
+    expect(checkboxes).toHaveLength(3);
+
+    // Toggle A on then off -> button stays disabled
+    fireEvent.click(checkboxes[0]!);
+    expect(checkboxes[0]).toHaveAttribute('aria-checked', 'true');
+    expect(confirmBtn).toBeEnabled();
+    fireEvent.click(checkboxes[0]!);
+    expect(checkboxes[0]).toHaveAttribute('aria-checked', 'false');
+    expect(confirmBtn).toBeDisabled();
+
+    // Select A and C -> submit -> exact match is correct
+    fireEvent.click(checkboxes[0]!);
+    fireEvent.click(checkboxes[2]!);
+    fireEvent.click(confirmBtn);
+
+    await screen.findByText(/Chính xác!/);
+    expect(screen.getByText(/Đáp án đúng:/)).toHaveTextContent('A, C');
+    expect(screen.getByText('2 và 5 là số nguyên tố.')).toBeInTheDocument();
+
+    // Press Enter to advance to Q2
+    fireEvent.keyDown(window, { key: 'Enter' });
+    await screen.findByRole('heading', { name: 'Câu 2/2' });
+    expect(screen.getByText('Thủ đô Nhật Bản là?')).toBeInTheDocument();
+  });
+
+  it('scores incomplete multi-answer selection as wrong and reveals full correct set', async () => {
+    await setSetting('shuffleQuestions', false);
+    await setSetting('shuffleOptions', false);
+    const deckId = await createDeckFromParsed('Đề multi 1 câu', 'docx', undefined, [
+      {
+        sourceNumber: 1,
+        text: 'Số chẵn?',
+        options: [
+          { label: 'A', text: '2', lockPosition: false },
+          { label: 'B', text: '3', lockPosition: false },
+          { label: 'C', text: '6', lockPosition: false },
+        ],
+        correctLabels: ['A', 'C'],
+        type: 'multi',
+        warnings: [],
+        lineRange: [0, 3],
+      },
+    ]);
+
+    renderPracticeFlow(`/deck/${deckId}`);
+    fireEvent.click(await screen.findByRole('button', { name: /Luyện tập/ }));
+    await screen.findByRole('heading', { name: 'Câu 1/1' });
+
+    const checkboxes = screen.getAllByRole('checkbox');
+    fireEvent.click(checkboxes[0]!); // Only A, missing C
+    fireEvent.click(screen.getByRole('button', { name: STRINGS.studyPage.confirmAnswerButton }));
+
+    await screen.findByText(/Chưa đúng\./);
+    expect(screen.getByText(/Đáp án đúng:/)).toHaveTextContent('A, C');
+  });
+
+  it('toggles bookmark via button and B key, supports 1-8/A-H/Enter/Esc shortcuts, and ignores typing in inputs', async () => {
+    const deckId = await seedMultiDeck();
+    render(
+      <MemoryRouter initialEntries={[`/deck/${deckId}`]}>
+        <input aria-label="outside-input" />
+        <Routes>
+          <Route path="/deck/:id" element={<DeckDetailPage />} />
+          <Route path="/study/:attemptId" element={<StudyPage />} />
+          <Route path="/result/:attemptId" element={<ResultPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: /Luyện tập/ }));
+    await screen.findByRole('heading', { name: 'Câu 1/2' });
+
+    // Arrow keys ignored in practice mode
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(screen.getByRole('heading', { name: 'Câu 1/2' })).toBeInTheDocument();
+
+    // Shortcuts ignored while focused on an <input>
+    const outsideInput = screen.getByLabelText('outside-input');
+    fireEvent.keyDown(outsideInput, { key: 'b' });
+    fireEvent.keyDown(outsideInput, { key: '1' });
+    fireEvent.keyDown(outsideInput, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: STRINGS.deckDetail.bookmarkAddAria }),
+    ).toHaveAttribute('aria-pressed', 'false');
+
+    // Toggle bookmark with button
+    fireEvent.click(screen.getByRole('button', { name: STRINGS.deckDetail.bookmarkAddAria }));
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: STRINGS.deckDetail.bookmarkRemoveAria }),
+      ).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    // Toggle bookmark off with keyboard `B`
+    fireEvent.keyDown(window, { key: 'b' });
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: STRINGS.deckDetail.bookmarkAddAria }),
+      ).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    // Multi question via keyboard `1` + `c` + `Enter`
+    fireEvent.keyDown(window, { key: '1' });
+    fireEvent.keyDown(window, { key: 'c' });
+    fireEvent.keyDown(window, { key: 'Enter' });
+
+    await screen.findByText(/Chính xác!/);
+    fireEvent.keyDown(window, { key: 'Enter' });
+    await screen.findByRole('heading', { name: 'Câu 2/2' });
+
+    // Single question via keyboard `2` (Tokyo = correct)
+    fireEvent.keyDown(window, { key: '2' });
+    await screen.findByText(/Chính xác!/);
+
+    // Esc opens ConfirmDialog, Esc closes ConfirmDialog
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    // Enter finishes attempt
+    fireEvent.keyDown(window, { key: 'Enter' });
+    await screen.findByRole('heading', { name: STRINGS.resultPage.title });
+    expect(screen.getByText('2/2')).toBeInTheDocument();
+  });
+});

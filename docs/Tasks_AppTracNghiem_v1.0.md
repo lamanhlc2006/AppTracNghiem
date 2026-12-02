@@ -324,7 +324,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Làm: `src/features/practice/StudyPage.tsx` + nút "Luyện tập" ở trang deck (bỏ disable). Hiển thị: tiến độ (câu x/y), nội dung, đáp án dạng thẻ lớn ≥ 44px. Chọn → hiện đúng (xanh + ✓) / sai (đỏ + ✗) + đáp án đúng + giải thích → nút "Tiếp". Hết câu → `finishAttempt` → `#/result/:attemptId` (trang kết quả tạm: số đúng/tổng).
   - Commit: `feat(practice): add practice study screen (T5.5)`
 
-- [ ] **T5.6 — Câu nhiều đáp án, đánh dấu, phím tắt**
+- [x] **T5.6 — Câu nhiều đáp án, đánh dấu, phím tắt**
   - Đọc Spec: 8.1, 8.6
   - Làm: câu `multi` → checkbox + nút "Xác nhận". Nút đánh dấu sao trong lúc học. Phím tắt Spec 8.6 (chỉ desktop, không bắt phím khi đang gõ trong input).
   - Commit: `feat(practice): multi-answer, bookmark and shortcuts (T5.6)`

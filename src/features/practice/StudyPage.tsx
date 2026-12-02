@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import {
@@ -8,12 +8,13 @@ import {
   recordAnswer,
 } from '../../db/repositories/attemptRepo';
 import { getDeck } from '../../db/repositories/deckRepo';
-import { getQuestionsByDeck } from '../../db/repositories/questionRepo';
+import { getQuestionsByDeck, toggleQuestionBookmark } from '../../db/repositories/questionRepo';
 import type { Attempt, Deck, ID, Question } from '../../db/types';
 import { STRINGS } from '../../lib/strings';
 import { isAnswerCorrect } from '../../study/scoring';
 import { buildPracticeQueue } from '../../study/session';
 import { arrangeOptions, createRng, deriveQuestionSeed } from '../../study/shuffle';
+import { isTypingTarget, parseOptionShortcutIndex } from './studyShortcuts';
 import { useStudySessionStore } from './studySessionStore';
 
 interface LoadedStudyContext {
@@ -40,9 +41,11 @@ export function StudyPage() {
   const [loading, setLoading] = useState(true);
   const [context, setContext] = useState<LoadedStudyContext | null>(null);
   const [cursor, setCursor] = useState(0);
+  const [selectedMultiIds, setSelectedMultiIds] = useState<ID[]>([]);
   const [submitted, setSubmitted] = useState<SubmittedFeedback | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [finishing, setFinishing] = useState(false);
+  const [bookmarking, setBookmarking] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [exitOpen, setExitOpen] = useState(false);
 
@@ -118,6 +121,7 @@ export function StudyPage() {
         seed,
       });
       setCursor(initialCursor);
+      setSelectedMultiIds([]);
       setSubmitted(null);
       setActionError(null);
       questionStartedAtRef.current = nowMs();
@@ -146,37 +150,73 @@ export function StudyPage() {
     );
   }, [context, currentQuestion, cursor]);
 
-  const handleSelectOption = async (optionId: ID) => {
-    if (!context || !currentQuestion || submitted || submitting || finishing) {
-      return;
-    }
-    setSubmitting(true);
-    setActionError(null);
-    const selectedOptionIds = [optionId];
-    const correct = isAnswerCorrect(currentQuestion, selectedOptionIds);
-    const elapsed = nowMs() - questionStartedAtRef.current;
+  const submitAnswer = useCallback(
+    async (selectedOptionIds: ID[]) => {
+      if (
+        !context ||
+        !currentQuestion ||
+        submitted ||
+        submitting ||
+        finishing ||
+        selectedOptionIds.length === 0
+      ) {
+        return;
+      }
+      setSubmitting(true);
+      setActionError(null);
+      const uniqueSelected = [...new Set(selectedOptionIds)];
+      const correct = isAnswerCorrect(currentQuestion, uniqueSelected);
+      const elapsed = nowMs() - questionStartedAtRef.current;
 
-    try {
-      await recordAnswer({
-        attemptId: context.attempt.id,
-        questionId: currentQuestion.id,
-        deckId: context.attempt.deckId,
-        selectedOptionIds,
-        isCorrect: correct,
-        timeMs: elapsed,
-      });
-      setSubmitted({
-        selectedOptionIds,
-        isCorrect: correct,
-      });
-    } catch {
-      setActionError(STRINGS.studyPage.saveError);
-    } finally {
-      setSubmitting(false);
-    }
-  };
+      try {
+        await recordAnswer({
+          attemptId: context.attempt.id,
+          questionId: currentQuestion.id,
+          deckId: context.attempt.deckId,
+          selectedOptionIds: uniqueSelected,
+          isCorrect: correct,
+          timeMs: elapsed,
+        });
+        setSubmitted({
+          selectedOptionIds: uniqueSelected,
+          isCorrect: correct,
+        });
+      } catch {
+        setActionError(STRINGS.studyPage.saveError);
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [context, currentQuestion, finishing, submitted, submitting],
+  );
 
-  const handleAdvance = async () => {
+  const toggleMultiOption = useCallback(
+    (optionId: ID) => {
+      if (submitted !== null || submitting || finishing) {
+        return;
+      }
+      setSelectedMultiIds((prev) =>
+        prev.includes(optionId) ? prev.filter((id) => id !== optionId) : [...prev, optionId],
+      );
+    },
+    [finishing, submitted, submitting],
+  );
+
+  const handleOptionCardClick = useCallback(
+    (optionId: ID) => {
+      if (!currentQuestion) {
+        return;
+      }
+      if (currentQuestion.type === 'multi') {
+        toggleMultiOption(optionId);
+      } else {
+        void submitAnswer([optionId]);
+      }
+    },
+    [currentQuestion, submitAnswer, toggleMultiOption],
+  );
+
+  const handleAdvance = useCallback(async () => {
     if (!context || finishing || submitting) {
       return;
     }
@@ -185,6 +225,7 @@ export function StudyPage() {
     if (!isLastQuestion) {
       const nextCursor = cursor + 1;
       setCursor(nextCursor);
+      setSelectedMultiIds([]);
       setSubmitted(null);
       setActionError(null);
       questionStartedAtRef.current = nowMs();
@@ -202,7 +243,120 @@ export function StudyPage() {
       setActionError(STRINGS.studyPage.saveError);
       setFinishing(false);
     }
-  };
+  }, [context, cursor, finishing, navigate, submitting]);
+
+  const handleToggleBookmark = useCallback(async () => {
+    if (!currentQuestion || bookmarking) {
+      return;
+    }
+    setBookmarking(true);
+    try {
+      const nextBookmarked = await toggleQuestionBookmark(currentQuestion.id);
+      if (nextBookmarked !== undefined) {
+        setContext((prev) => {
+          if (!prev) {
+            return prev;
+          }
+          const existing = prev.questionById.get(currentQuestion.id);
+          if (!existing) {
+            return prev;
+          }
+          const nextMap = new Map(prev.questionById);
+          nextMap.set(currentQuestion.id, { ...existing, bookmarked: nextBookmarked });
+          return { ...prev, questionById: nextMap };
+        });
+      }
+    } finally {
+      setBookmarking(false);
+    }
+  }, [bookmarking, currentQuestion]);
+
+  useEffect(() => {
+    if (loading || !context || context.queue.length === 0 || exitOpen) {
+      return;
+    }
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) {
+        return;
+      }
+      if (isTypingTarget(e.target)) {
+        return;
+      }
+
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setExitOpen(true);
+        return;
+      }
+
+      // Note: Spec 8.6 assigns `B` to bookmark and `1–8`/`A–H` to options;
+      // prioritize `B` for bookmark while keeping `2` unambiguous for option B.
+      if (e.key === 'b' || e.key === 'B') {
+        if (currentQuestion) {
+          e.preventDefault();
+          void handleToggleBookmark();
+        }
+        return;
+      }
+
+      if (e.key === 'Enter') {
+        if (e.target instanceof HTMLElement && e.target.dataset.shortcutBypass === 'true') {
+          return;
+        }
+        if (submitted !== null) {
+          e.preventDefault();
+          void handleAdvance();
+          return;
+        }
+        if (
+          currentQuestion?.type === 'multi' &&
+          selectedMultiIds.length > 0 &&
+          !submitting &&
+          !finishing
+        ) {
+          e.preventDefault();
+          void submitAnswer(selectedMultiIds);
+        }
+        return;
+      }
+
+      const optionIndex = parseOptionShortcutIndex(e.key);
+      if (
+        optionIndex !== null &&
+        currentQuestion &&
+        optionIndex < arrangedOptions.length &&
+        submitted === null &&
+        !submitting &&
+        !finishing
+      ) {
+        e.preventDefault();
+        const optionId = arrangedOptions[optionIndex]!.option.id;
+        handleOptionCardClick(optionId);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    arrangedOptions,
+    context,
+    currentQuestion,
+    exitOpen,
+    finishing,
+    handleAdvance,
+    handleOptionCardClick,
+    handleToggleBookmark,
+    loading,
+    selectedMultiIds,
+    submitAnswer,
+    submitted,
+    submitting,
+  ]);
 
   if (loading) {
     return (
@@ -247,6 +401,8 @@ export function StudyPage() {
   const totalQuestions = queue.length;
   const isLastQuestion = cursor >= totalQuestions - 1;
   const progressPercent = Math.round(((cursor + 1) / totalQuestions) * 100);
+  const isMulti = currentQuestion?.type === 'multi';
+  const isBookmarked = currentQuestion?.bookmarked === 1;
 
   const correctLabelText = currentQuestion
     ? arrangedOptions
@@ -270,13 +426,38 @@ export function StudyPage() {
             </h2>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setExitOpen(true)}
-            className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-          >
-            {STRINGS.studyPage.exitButton}
-          </button>
+          <div className="flex items-center gap-2">
+            {currentQuestion && (
+              <button
+                type="button"
+                data-shortcut-bypass="true"
+                aria-pressed={isBookmarked}
+                aria-label={
+                  isBookmarked
+                    ? STRINGS.deckDetail.bookmarkRemoveAria
+                    : STRINGS.deckDetail.bookmarkAddAria
+                }
+                disabled={bookmarking}
+                onClick={() => void handleToggleBookmark()}
+                className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border text-base transition-colors ${
+                  isBookmarked
+                    ? 'border-amber-400 bg-amber-50 text-amber-600 dark:border-amber-500 dark:bg-amber-950/40 dark:text-amber-300'
+                    : 'border-slate-300 bg-white text-slate-400 hover:text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:hover:text-slate-200'
+                }`}
+              >
+                {isBookmarked ? '★' : '☆'}
+              </button>
+            )}
+
+            <button
+              type="button"
+              data-shortcut-bypass="true"
+              onClick={() => setExitOpen(true)}
+              className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              {STRINGS.studyPage.exitButton}
+            </button>
+          </div>
         </div>
 
         <div
@@ -309,6 +490,17 @@ export function StudyPage() {
         </section>
       ) : (
         <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+          {isMulti && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-800 dark:bg-blue-950 dark:text-blue-200">
+                {STRINGS.importPreview.multiBadge}
+              </span>
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                {STRINGS.studyPage.multiInstruction}
+              </span>
+            </div>
+          )}
+
           <p className="whitespace-pre-wrap text-base font-medium leading-relaxed text-slate-900 dark:text-slate-100">
             {currentQuestion.text}
           </p>
@@ -316,7 +508,9 @@ export function StudyPage() {
           <div className="flex flex-col gap-2.5">
             {arrangedOptions.map(({ option, displayLabel }) => {
               const isCorrectOption = currentQuestion.correctOptionIds.includes(option.id);
-              const isSelected = submitted?.selectedOptionIds.includes(option.id) ?? false;
+              const isSelected = submitted
+                ? submitted.selectedOptionIds.includes(option.id)
+                : selectedMultiIds.includes(option.id);
 
               let cardStyle =
                 'border-slate-200 bg-white text-slate-900 hover:border-blue-400 hover:bg-blue-50/40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-blue-500 dark:hover:bg-slate-800/80';
@@ -336,17 +530,35 @@ export function StudyPage() {
                   cardStyle =
                     'border-slate-200 bg-slate-50/70 text-slate-500 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-400';
                 }
+              } else if (isMulti && isSelected) {
+                cardStyle =
+                  'border-blue-500 bg-blue-50 text-blue-950 dark:border-blue-400 dark:bg-blue-950/40 dark:text-blue-100';
+                badgeStyle = 'border-blue-600 bg-blue-600 text-white';
               }
 
               return (
                 <button
                   key={option.id}
                   type="button"
+                  role={isMulti ? 'checkbox' : undefined}
+                  aria-checked={isMulti ? isSelected : undefined}
                   disabled={submitted !== null || submitting}
-                  onClick={() => void handleSelectOption(option.id)}
+                  onClick={() => handleOptionCardClick(option.id)}
                   className={`flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left text-sm transition ${cardStyle}`}
                 >
                   <div className="flex items-start gap-3">
+                    {isMulti && (
+                      <span
+                        aria-hidden="true"
+                        className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border text-xs font-bold ${
+                          isSelected
+                            ? 'border-blue-600 bg-blue-600 text-white dark:border-blue-500 dark:bg-blue-500'
+                            : 'border-slate-400 bg-white dark:border-slate-600 dark:bg-slate-900'
+                        }`}
+                      >
+                        {isSelected ? '✓' : ''}
+                      </span>
+                    )}
                     <span
                       className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border text-xs font-semibold ${badgeStyle}`}
                     >
@@ -369,6 +581,19 @@ export function StudyPage() {
               );
             })}
           </div>
+
+          {isMulti && submitted === null && (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                disabled={selectedMultiIds.length === 0 || submitting}
+                onClick={() => void submitAnswer(selectedMultiIds)}
+                className="inline-flex min-h-11 items-center rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 dark:disabled:bg-slate-800 dark:disabled:text-slate-400"
+              >
+                {STRINGS.studyPage.confirmAnswerButton}
+              </button>
+            </div>
+          )}
 
           {actionError && (
             <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-400">
@@ -424,6 +649,10 @@ export function StudyPage() {
           )}
         </section>
       )}
+
+      <p className="hidden text-center text-xs text-slate-500 sm:block dark:text-slate-400">
+        {STRINGS.studyPage.shortcutHint}
+      </p>
 
       <ConfirmDialog
         open={exitOpen}

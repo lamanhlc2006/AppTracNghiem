@@ -448,3 +448,12 @@ PHASE 4 XONG — CHỜ REVIEW
   - Cài đặt màn hình kết quả tạm tại [src/features/exam/ResultPage.tsx](src/features/exam/ResultPage.tsx) hiển thị `correct/total`, phần trăm và liên kết quay lại.
   - Thêm và cập nhật test UI tại [src/features/practice/StudyPage.test.tsx](src/features/practice/StudyPage.test.tsx) và [src/features/deck/DeckDetailPage.test.tsx](src/features/deck/DeckDetailPage.test.tsx).
 - **Kiểm tra:** `npm run lint`, `npm run typecheck`, `npm test` (27 file, 144 test passed), `npm run build` đều PASS.
+
+### T5.6 — Câu nhiều đáp án, đánh dấu, phím tắt
+- **Đã làm:**
+  - Cập nhật [src/features/practice/StudyPage.tsx](src/features/practice/StudyPage.tsx) và [src/lib/strings.ts](src/lib/strings.ts) hỗ trợ câu `multi`: hiển thị badge nhiều đáp án, thẻ chọn dạng checkbox (`role="checkbox"`, `aria-checked`) và nút `Xác nhận` (vô hiệu khi chưa chọn).
+  - Thêm nút đánh dấu sao (`★`/`☆`, `aria-pressed`) ngay trong header phiên học gọi `toggleQuestionBookmark`.
+  - Tạo [src/features/practice/studyShortcuts.ts](src/features/practice/studyShortcuts.ts) và tích hợp phím tắt desktop Spec 8.6 vào `StudyPage`: `1–8` hoặc `A, C–H` chọn đáp án, `Enter` xác nhận/tiếp, `B` đánh dấu câu hỏi, `Esc` mở hộp xác nhận thoát, bỏ qua `←/→` trong chế độ Luyện tập, và bỏ qua mọi phím tắt khi đang gõ trong `input`/`textarea`/`select` hoặc khi giữ `Ctrl`/`Meta`/`Alt` hoặc đang mở dialog thoát.
+  - Ghi chú thiết kế: Spec 8.6 gán đồng thời `1–8 / A–H` chọn đáp án và `B` đánh dấu; ưu tiên `B`/`b` cho đánh dấu để tránh vô tình nộp nhầm đáp án B khi bấm `b`, còn phím `2` chọn đáp án thứ 2 (B) một cách rõ ràng.
+  - Thêm test tại [src/features/practice/StudyPage.test.tsx](src/features/practice/StudyPage.test.tsx) và [src/features/practice/studyShortcuts.test.ts](src/features/practice/studyShortcuts.test.ts).
+- **Kiểm tra:** `npm run lint`, `npm run typecheck`, `npm test` (28 file, 149 test passed), `npm run build` đều PASS.
