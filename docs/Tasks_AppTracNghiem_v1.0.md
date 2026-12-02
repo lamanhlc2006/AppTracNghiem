@@ -181,7 +181,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Xong khi: test P13, P14, P22.
   - Commit: `feat(parser): detect numbered questions (T1.7)`
 
-- [ ] **T1.8 — Bảng đáp án cuối tài liệu**
+- [x] **T1.8 — Bảng đáp án cuối tài liệu**
   - Đọc Spec: 7.1 Dạng 4, 7.3 bước 1 và 3
   - Làm: `answerKey.ts` — `extractAnswerKey(lines): { key: Map<number, string[]>; consumedIndexes: Set<number> }` hỗ trợ dạng chữ và dạng bảng (`inTable`: hàng số + hàng chữ, hoặc ô "1A"). Tích hợp vào parser theo thứ tự ưu tiên; cảnh báo `CONFLICTING_ANSWERS`, `ANSWER_LABEL_NOT_FOUND`.
   - Xong khi: test P9, P10, P15, P16.

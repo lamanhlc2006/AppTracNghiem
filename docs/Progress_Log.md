@@ -201,3 +201,14 @@ PHASE 0 XONG — CHỜ REVIEW
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (42 passed) · build ✅
 - Quyết định riêng / lệch so với Spec: không có
 - Còn tồn / cần reviewer xem: không có
+
+### T1.8 — Bảng đáp án cuối tài liệu — DONE
+- Ngày: 02/12/2026 22:59
+- File thay đổi: src/import/parser/answerKey.ts, src/import/parser/answerKey.test.ts, src/import/parser/parseQuestions.ts, src/import/parser/parseQuestions.test.ts
+- Đã làm:
+  - Tạo `extractAnswerKey` trong `src/import/parser/answerKey.ts` hỗ trợ bảng đáp án dạng chữ (`1.A 2.C...`), bảng Word (`inTable`: hàng số + hàng chữ, cột cặp, hoặc ô `1A`).
+  - Tích hợp vào `parseQuestions` theo thứ tự ưu tiên (`answer-line` > `answer-key` > `star-marker`), sinh cảnh báo `CONFLICTING_ANSWERS` và `ANSWER_LABEL_NOT_FOUND`.
+  - Viết 4 unit tests trong `answerKey.test.ts` và bổ sung 4 unit tests cho P9, P10, P15, P16 trong `parseQuestions.test.ts`.
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (50 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: hỗ trợ thêm nhận diện bảng đáp án ở cuối tài liệu ngay cả khi không có dòng tiêu đề "ĐÁP ÁN".
+- Còn tồn / cần reviewer xem: không có

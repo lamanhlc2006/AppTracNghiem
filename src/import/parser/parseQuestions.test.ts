@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lines } from '../testing/docLines';
+import { lines, tableLines } from '../testing/docLines';
 import { parseQuestions } from './parseQuestions';
 
 describe('parseQuestions — state machine', () => {
@@ -265,5 +265,92 @@ B. 2
     expect(result.warnings[0]).toMatchObject({
       code: 'NUMBER_SEQUENCE_GAP',
     });
+  });
+
+  it('P9: matches trailing text answer key to questions by sourceNumber', () => {
+    const input = lines(`Câu 1: Một?
+A. 1
+B. 2
+C. 3
+D. 4
+Câu 2: Hai?
+A. 1
+B. 2
+C. 3
+D. 4
+Câu 3: Ba?
+A. 1
+B. 2
+C. 3
+D. 4
+Câu 4: Bốn?
+A. 1
+B. 2
+C. 3
+D. 4
+
+ĐÁP ÁN
+1.A  2.C  3-B  4 D`);
+
+    const result = parseQuestions(input);
+    expect(result.questions).toHaveLength(4);
+    expect(result.questions.map((q) => q.correctLabels)).toEqual([['A'], ['C'], ['B'], ['D']]);
+    expect(result.questions.every((q) => q.correctSource === 'answer-key')).toBe(true);
+  });
+
+  it('P10: matches trailing Word table answer key (inTable) to questions', () => {
+    const body = lines(`Câu 1: Một?
+A. 1
+B. 2
+C. 3
+D. 4
+Câu 2: Hai?
+A. 1
+B. 2
+C. 3
+D. 4
+ĐÁP ÁN`);
+    const keyTable = tableLines(
+      [
+        ['1', '2'],
+        ['C', 'B'],
+      ],
+      body.length,
+    );
+
+    const result = parseQuestions([...body, ...keyTable]);
+    expect(result.questions).toHaveLength(2);
+    expect(result.questions.map((q) => q.correctLabels)).toEqual([['C'], ['B']]);
+    expect(result.questions[0]?.correctSource).toBe('answer-key');
+  });
+
+  it('P15: prefers answer-line over answer-key and emits CONFLICTING_ANSWERS', () => {
+    const input = lines(`Câu 1: 2 + 2 = ?
+A. 3
+B. 4
+C. 5
+Đáp án: B
+
+ĐÁP ÁN
+1.C`);
+
+    const result = parseQuestions(input);
+    expect(result.questions[0]?.correctLabels).toEqual(['B']);
+    expect(result.questions[0]?.correctSource).toBe('answer-line');
+    expect(result.questions[0]?.warnings).toContain('CONFLICTING_ANSWERS');
+    expect(result.stats.needsReview).toBe(1);
+  });
+
+  it('P16: emits ANSWER_LABEL_NOT_FOUND when answer label does not exist in options', () => {
+    const input = lines(`Câu 1: Chọn?
+A. 1
+B. 2
+C. 3
+D. 4
+Đáp án: E`);
+
+    const result = parseQuestions(input);
+    expect(result.questions[0]?.warnings).toContain('ANSWER_LABEL_NOT_FOUND');
+    expect(result.stats.needsReview).toBe(1);
   });
 });

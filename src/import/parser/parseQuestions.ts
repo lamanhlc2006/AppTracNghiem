@@ -5,6 +5,7 @@ import type {
   ParseResult,
   ParseWarningCode,
 } from '../types';
+import { extractAnswerKey } from './answerKey';
 import { normalizeLines } from './normalize';
 import {
   ANSWER_LINE,
@@ -75,7 +76,20 @@ function extractAnswerLabels(rawList: string): string[] {
   return labels;
 }
 
-function finalizeDraft(draft: QuestionDraft): ParsedQuestion {
+function sameLabelSet(a: string[], b: string[]): boolean {
+  if (a.length !== b.length) {
+    return false;
+  }
+  const sa = [...a].sort();
+  const sb = [...b].sort();
+  return sa.every((val, idx) => val === sb[idx]);
+}
+
+function finalizeDraft(
+  draft: QuestionDraft,
+  questionIndex: number,
+  answerKey: Map<number, string[]>,
+): ParsedQuestion {
   const starLabels: string[] = [];
   const options = draft.options.map((opt) => {
     let text = opt.text.trim();
@@ -94,15 +108,37 @@ function finalizeDraft(draft: QuestionDraft): ParsedQuestion {
     };
   });
 
+  const lookupNumber = draft.sourceNumber ?? questionIndex + 1;
+  const keyLabels = answerKey.get(lookupNumber);
+
+  const candidates: { source: NonNullable<ParsedQuestion['correctSource']>; labels: string[] }[] =
+    [];
+  if (draft.answerLineLabels && draft.answerLineLabels.length > 0) {
+    candidates.push({ source: 'answer-line', labels: draft.answerLineLabels });
+  }
+  if (keyLabels && keyLabels.length > 0) {
+    candidates.push({ source: 'answer-key', labels: keyLabels });
+  }
+  if (starLabels.length > 0) {
+    candidates.push({ source: 'star-marker', labels: starLabels });
+  }
+
   let correctLabels: string[] = [];
   let correctSource: ParsedQuestion['correctSource'];
 
-  if (draft.answerLineLabels && draft.answerLineLabels.length > 0) {
-    correctLabels = draft.answerLineLabels;
-    correctSource = 'answer-line';
-  } else if (starLabels.length > 0) {
-    correctLabels = starLabels;
-    correctSource = 'star-marker';
+  if (candidates.length > 0) {
+    const chosen = candidates[0]!;
+    correctLabels = chosen.labels;
+    correctSource = chosen.source;
+
+    if (candidates.some((c) => !sameLabelSet(c.labels, chosen.labels))) {
+      addWarning(draft, 'CONFLICTING_ANSWERS');
+    }
+
+    const optionLabels = new Set(options.map((o) => o.label));
+    if (correctLabels.some((lbl) => !optionLabels.has(lbl))) {
+      addWarning(draft, 'ANSWER_LABEL_NOT_FOUND');
+    }
   }
 
   const question: ParsedQuestion = {
@@ -128,7 +164,9 @@ function finalizeDraft(draft: QuestionDraft): ParsedQuestion {
 export function parseQuestions(rawLines: DocLine[], opts?: ParseOptions): ParseResult {
   const maxOptions = Math.min(Math.max(opts?.maxOptions ?? 8, 2), LABELS.length);
   const allowNumbered = opts?.allowNumberedQuestions ?? 'auto';
-  const lines = normalizeLines(rawLines);
+  const normalized = normalizeLines(rawLines);
+  const answerKeyResult = extractAnswerKey(normalized);
+  const lines = normalized.filter((l) => !answerKeyResult.consumedIndexes.has(l.index));
 
   const drafts: QuestionDraft[] = [];
   const docWarnings: ParseResult['warnings'] = [];
@@ -331,7 +369,7 @@ export function parseQuestions(rawLines: DocLine[], opts?: ParseOptions): ParseR
     drafts.push(current);
   }
 
-  const questions = drafts.map(finalizeDraft);
+  const questions = drafts.map((draft, idx) => finalizeDraft(draft, idx, answerKeyResult.key));
   const withAnswer = questions.filter((q) => q.correctLabels.length > 0).length;
   const needsReview = questions.filter((q) =>
     q.warnings.some((w) => REVIEW_WARNINGS.has(w)),
