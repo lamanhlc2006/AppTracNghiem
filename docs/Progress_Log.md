@@ -303,3 +303,14 @@ PHASE 2 XONG — CHỜ REVIEW
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (102 passed) · build ✅
 - Quyết định riêng / lệch so với Spec: không có
 - Còn tồn / cần reviewer xem: không có
+
+### T3.2 — Trang chọn file — DONE
+- Ngày: 02/12/2026 23:33
+- File thay đổi: package.json, package-lock.json, src/lib/strings.ts, src/features/import/importStore.ts, src/features/import/ImportPage.tsx, src/features/import/ImportPage.test.tsx
+- Đã làm:
+  - Cài `zustand` và tạo `useImportStore` trong `src/features/import/importStore.ts` lưu `file`, `sourceType`, `lines`, `result`, `options`.
+  - Tạo `ImportPage` với nút chọn file (accept đúng Spec 9.1), vùng kéo-thả trên desktop, spinner khi xử lý (nhường 1 nhịp `setTimeout(0)` trước khi gọi `importFile` trên luồng chính), hiển thị thông báo lỗi tiếng Việt và chuyển sang `#/import/preview` khi thành công.
+  - Viết 4 component tests trong `ImportPage.test.tsx` (kiểm tra `accept`, chọn `d1-basic.docx` chuyển sang preview, chọn file `.doc` hiện `DOC_LEGACY`, thả `d9-fake.docx` hiện `CORRUPTED`).
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (106 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: không có
+- Còn tồn / cần reviewer xem: không có

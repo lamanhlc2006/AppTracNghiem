@@ -245,7 +245,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Xong khi: test tạo deck 3 câu, đọc lại đúng đáp án đúng.
   - Commit: `feat(db): add deck and question repositories (T3.1)`
 
-- [ ] **T3.2 — Trang chọn file**
+- [x] **T3.2 — Trang chọn file**
   - Đọc Spec: 9 (`#/import`), 9.1, 6.4
   - Làm: `src/features/import/ImportPage.tsx` — nút chọn file (accept như Spec 9.1), kéo-thả trên desktop, spinner khi đang xử lý, hiện lỗi tiếng Việt. Thành công → lưu kết quả vào store `zustand` (`src/features/import/importStore.ts`: file, lines, result, options) → chuyển `#/import/preview`.
   - Lưu ý (sau review Phase 2): gọi `importFile` trên luồng chính, **không** dùng Web Worker (`DOMParser` không có trong worker). Trước khi gọi, `await new Promise((r) => setTimeout(r, 0))` để spinner kịp hiện. Cài `zustand` ở task này.

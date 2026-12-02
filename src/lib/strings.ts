@@ -31,4 +31,14 @@ export const STRINGS = {
     NO_QUESTIONS: 'Không tìm thấy câu hỏi nào. Xem mục "Định dạng tài liệu được hỗ trợ".',
     FILE_TOO_LARGE: 'File lớn hơn 50 MB.',
   },
+  importPage: {
+    subtitle: 'Chọn file Word (.docx) chứa câu hỏi trắc nghiệm để tự động tách thành bộ đề.',
+    dropHint: 'Kéo và thả file vào đây, hoặc bấm nút bên dưới để chọn file',
+    pickButton: 'Chọn file tài liệu',
+    fileInputLabel: 'Chọn file tài liệu (.docx, .pdf)',
+    supportedHint:
+      'Hỗ trợ file .docx (tối đa 50 MB). Toàn bộ quá trình xử lý diễn ra trên thiết bị.',
+    processing: 'Đang đọc và phân tích tài liệu...',
+    backToLibrary: 'Quay lại thư viện',
+  },
 } as const;
