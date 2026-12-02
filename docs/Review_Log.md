@@ -135,3 +135,25 @@ Test hồi quy R-4.1, R-4.2 trong `DeckDetailPage.test.tsx`. Tổng test: 127/12
 - Sửa đáp án của câu đã học rồi thì `ReviewState` vẫn giữ nguyên hộp Leitner — chấp nhận được.
 
 **→ Được phép bắt đầu Phase 5 (T5.1).**
+
+## Review Phase 5 — 03/12/2026
+- Kết quả: **ĐẠT** (reviewer đã tự sửa 2 lỗi bên dưới)
+- Đã kiểm tra:
+  - 7 commit T5.1–T5.7: đúng 1 task/commit, có mã task, không nhắc tới AI.
+  - `npm ci` → lint ✅ · typecheck ✅ · test ✅ (152/152) · build ✅.
+  - Lõi thuần `src/study/*` (chấm điểm so khớp tập, mulberry32 + Fisher–Yates có seed, giữ chỗ `lockPosition`, Leitner theo đầu ngày địa phương, hàng đợi bỏ câu `needsReview`) — đúng Spec 8.1–8.4, không import React/Dexie ✅.
+  - `attemptRepo`: ghi câu trả lời + Leitner + con trỏ + `lastStudiedAt` trong 1 transaction ✅; `finishAttempt` đếm lại số câu đúng từ dữ liệu ✅; nâng schema `version(2)` có `.upgrade()` và test nâng cấp v1 → v2 ✅.
+  - `StudyPage`: tiếp tục phiên dở đúng câu, khôi phục câu đã trả lời tại con trỏ, câu bị xoá giữa chừng được bỏ qua có thông báo ✅.
+  - **Chạy app thật**: luyện tập, xáo đáp án, phản hồi đúng/sai, phím tắt, "Tiếp tục / Bắt đầu lại" ✅.
+
+### Cần sửa (reviewer đã sửa ở 96e7ee8)
+- [x] R-5.1 — **Bấm đúp vào đáp án ghi câu trả lời 2 lần** (đã tái hiện trên trình duyệt: 2 bản ghi `attemptAnswers`, `timesSeen = 2`). Nếu bấm đúp vào đáp án đúng, Leitner nhảy cóc 2 hộp (1 → 3) và thống kê bị sai. Nguyên nhân: kiểm tra `submitting` dựa vào state React, cập nhật bất đồng bộ nên 2 lần bấm trong cùng một nhịp đều lọt qua. → Thêm khoá đồng bộ `useRef` cho cả gửi đáp án và chuyển câu — đã sửa ở 96e7ee8
+- [x] R-5.2 — Phím **B** dùng để đánh dấu nên bấm "B" không chọn được đáp án B, trong khi A, C, D… thì được — dễ gây nhầm. (Lỗi do Spec 8.6 gán trùng phím.) → Mọi chữ A–H đều chọn đáp án; đánh dấu đổi sang phím **S** (star). Đã cập nhật Spec 8.6 và dòng gợi ý phím tắt — đã sửa ở 96e7ee8
+
+Test hồi quy R-5.1 trong `StudyPage.test.tsx`; test phím tắt cập nhật sang `S`. Tổng test: 153/153.
+
+### Nên cải thiện (không bắt buộc)
+- Nhật ký T5.5–T5.7 không theo mẫu (thiếu dòng `Ngày`, trạng thái `— DONE`, `Quyết định riêng`, `Còn tồn`). Từ Phase 6 nhớ dùng đúng mẫu ở mục C file Tasks.
+- Phase 6 (thi thử) sẽ dùng lại `StudyPage`/`attemptRepo`: nhớ dùng cùng kiểu khoá `useRef` khi nộp bài để không nộp 2 lần.
+
+**→ Được phép bắt đầu Phase 6 (T6.1).**
