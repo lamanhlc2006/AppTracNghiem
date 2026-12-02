@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest';
+import { lines } from '../testing/docLines';
+import { parseQuestions } from './parseQuestions';
+
+describe('parseQuestions — state machine', () => {
+  it('P1: parses standard format with 3 questions and answer-line source', () => {
+    const input = lines(`Câu 1: Thủ đô của Việt Nam là?
+A. Hà Nội
+B. Huế
+C. Đà Nẵng
+D. TP.HCM
+Đáp án: A
+
+Câu 2: 2 + 2 = ?
+A. 3
+B. 4
+C. 5
+D. 6
+Đáp án: B
+
+Câu 3: Sông nào chảy qua Hà Nội?
+A. Sông Hương
+B. Sông Hồng
+C. Sông Hàn
+D. Sông Tiền
+Đáp án: B`);
+
+    const result = parseQuestions(input);
+    expect(result.questions).toHaveLength(3);
+    expect(result.questions[0]).toMatchObject({
+      sourceNumber: 1,
+      text: 'Thủ đô của Việt Nam là?',
+      correctLabels: ['A'],
+      correctSource: 'answer-line',
+    });
+    expect(result.questions[0]?.options).toHaveLength(4);
+    expect(result.questions[1]?.correctLabels).toEqual(['B']);
+    expect(result.questions[2]?.correctLabels).toEqual(['B']);
+    expect(result.stats).toEqual({
+      lines: input.length,
+      questions: 3,
+      withAnswer: 3,
+      needsReview: 0,
+    });
+  });
+
+  it('P7: splits 4 inline options on the same line as question header', () => {
+    const input = lines(`Câu 3: Màu của lá cây?   A. Đỏ    B. Xanh    C. Vàng    D. Tím
+Đáp án: B`);
+
+    const result = parseQuestions(input);
+    expect(result.questions).toHaveLength(1);
+    expect(result.questions[0]?.text).toBe('Màu của lá cây?');
+    expect(result.questions[0]?.options.map((o) => `${o.label}:${o.text}`)).toEqual([
+      'A:Đỏ',
+      'B:Xanh',
+      'C:Vàng',
+      'D:Tím',
+    ]);
+    expect(result.questions[0]?.correctLabels).toEqual(['B']);
+  });
+
+  it('P12: joins multi-line question text and multi-line options', () => {
+    const input = lines(`Câu 1: Cho đoạn văn sau:
+"Trăm năm trong cõi người ta"
+Tác giả là ai?
+A. Nguyễn Du
+tác giả Truyện Kiều
+B. Nguyễn Trãi
+C. Hồ Xuân Hương
+D. Bà Huyện Thanh Quan
+Đáp án: A`);
+
+    const result = parseQuestions(input);
+    expect(result.questions).toHaveLength(1);
+    expect(result.questions[0]?.text).toBe(
+      'Cho đoạn văn sau:\n"Trăm năm trong cõi người ta"\nTác giả là ai?',
+    );
+    expect(result.questions[0]?.options[0]?.text).toBe('Nguyễn Du\ntác giả Truyện Kiều');
+  });
+
+  it('P17: preserves multi-line explanation without bleeding into next question', () => {
+    const input = lines(`Câu 1: 1 + 1 = ?
+A. 1
+B. 2
+Đáp án: B
+Giải thích: Phép cộng cơ bản.
+Dòng giải thích thứ hai.
+
+Câu 2: 2 + 3 = ?
+A. 4
+B. 5
+Đáp án: B`);
+
+    const result = parseQuestions(input);
+    expect(result.questions).toHaveLength(2);
+    expect(result.questions[0]?.explanation).toBe('Phép cộng cơ bản.\nDòng giải thích thứ hai.');
+    expect(result.questions[1]?.text).toBe('2 + 3 = ?');
+    expect(result.questions[1]?.explanation).toBeUndefined();
+  });
+
+  it('P18: ignores title and intro lines before question 1', () => {
+    const input = lines(`ĐỀ ÔN TẬP MÔN TIN HỌC
+Thời gian: 45 phút
+Hướng dẫn: Chọn một đáp án đúng nhất.
+
+Câu 1: CPU là viết tắt của?
+A. Central Processing Unit
+B. Computer Personal Unit
+Đáp án: A`);
+
+    const result = parseQuestions(input);
+    expect(result.questions).toHaveLength(1);
+    expect(result.questions[0]?.sourceNumber).toBe(1);
+    expect(result.questions[0]?.text).toBe('CPU là viết tắt của?');
+  });
+
+  it('P21: accepts lowercase option labels a) b) c) d) and normalizes to uppercase', () => {
+    const input = lines(`Câu 1: Chọn chữ cái đầu?
+a) Alpha
+b) Beta
+c) Gamma
+d) Delta
+Đáp án: A`);
+
+    const result = parseQuestions(input);
+    expect(result.questions).toHaveLength(1);
+    expect(result.questions[0]?.options.map((o) => o.label)).toEqual(['A', 'B', 'C', 'D']);
+    expect(result.questions[0]?.correctLabels).toEqual(['A']);
+  });
+
+  it('P23: parses English "Question 1: ... Answer: B" format', () => {
+    const input = lines(`Question 1: Which planet is closest to the Sun?
+A. Venus
+B. Mercury
+C. Earth
+D. Mars
+Answer: B`);
+
+    const result = parseQuestions(input);
+    expect(result.questions).toHaveLength(1);
+    expect(result.questions[0]).toMatchObject({
+      sourceNumber: 1,
+      text: 'Which planet is closest to the Sun?',
+      correctLabels: ['B'],
+      correctSource: 'answer-line',
+    });
+  });
+});

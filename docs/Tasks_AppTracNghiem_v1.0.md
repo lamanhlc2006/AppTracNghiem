@@ -163,7 +163,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Xong khi: test P7, P8 + case "A. Lincoln là ai?" không bị tách (chỉ 1 nhãn).
   - Commit: `feat(parser): split inline options (T1.4)`
 
-- [ ] **T1.5 — parseQuestions: khung máy trạng thái**
+- [x] **T1.5 — parseQuestions: khung máy trạng thái**
   - Đọc Spec: 7.3 (bước 2), 7.1 Dạng 1
   - Làm: `src/import/parser/parseQuestions.ts` — `parseQuestions(lines, opts?) => ParseResult`. Ở task này chỉ xử lý: `QUESTION_START`, `OPTION_START` (đúng thứ tự nhãn, nhận cả chữ thường → in hoa), dòng tiếp nối, `ANSWER_LINE` (1 đáp án), `EXPLANATION_LINE`, dòng rác trước câu 1, gọi `splitInlineOptions`.
   - Xong khi: test P1, P7, P12, P17, P18, P21, P23 pass.

@@ -168,3 +168,14 @@ PHASE 0 XONG — CHỜ REVIEW
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (29 passed) · build ✅
 - Quyết định riêng / lệch so với Spec: xử lý luôn cả `STAR_SUFFIX` trong `splitInlineOptions` để trả `star: true` và text sạch cho đáp án cùng dòng.
 - Còn tồn / cần reviewer xem: không có
+
+### T1.5 — parseQuestions: khung máy trạng thái — DONE
+- Ngày: 02/12/2026 22:55
+- File thay đổi: src/import/types.ts, src/import/parser/parseQuestions.ts, src/import/parser/parseQuestions.test.ts
+- Đã làm:
+  - Bổ sung `ParseOptions` vào `src/import/types.ts`.
+  - Tạo máy trạng thái `parseQuestions` trong `src/import/parser/parseQuestions.ts` xử lý `QUESTION_START`, `OPTION_START` (chuẩn hoá chữ thường thành in hoa theo đúng thứ tự), dòng tiếp nối, `ANSWER_LINE`, `EXPLANATION_LINE`, bỏ dòng rác trước câu 1 và tách đáp án cùng dòng qua `splitInlineOptions`.
+  - Viết 7 unit tests trong `src/import/parser/parseQuestions.test.ts` cho các case P1, P7, P12, P17, P18, P21, P23.
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (36 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: không có
+- Còn tồn / cần reviewer xem: không có
