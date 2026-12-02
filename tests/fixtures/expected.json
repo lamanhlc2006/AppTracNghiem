@@ -1,0 +1,30 @@
+{
+  "d1-basic.docx": {
+    "count": 4,
+    "answers": [["A"], ["C"], ["B"], ["D"]]
+  },
+  "d2-bold.docx": {
+    "count": 4,
+    "answers": [["A"], ["C"], ["B"], ["D"]]
+  },
+  "d3-underline.docx": {
+    "count": 4,
+    "answers": [["A"], ["C"], ["B"], ["D"]]
+  },
+  "d4-red.docx": {
+    "count": 4,
+    "answers": [["A"], ["C"], ["B"], ["D"]]
+  },
+  "d5-highlight.docx": {
+    "count": 4,
+    "answers": [["A"], ["C"], ["B"], ["D"]]
+  },
+  "d7-answer-table.docx": {
+    "count": 4,
+    "answers": [["A"], ["C"], ["B"], ["D"]]
+  },
+  "d8-image.docx": {
+    "count": 3,
+    "answers": [["A"], ["C"], ["B"]]
+  }
+}

@@ -9,7 +9,7 @@
 |---|---|---|
 | 0 — Khởi tạo | Xong — chờ review | ĐẠT (02/12/2026) |
 | 1 — Parser lõi | Xong — chờ review | ĐẠT (02/12/2026) |
-| 2 — Đọc DOCX | Chưa bắt đầu | — |
+| 2 — Đọc DOCX | Đang làm | — |
 | 3 — UI nhập tài liệu | Chưa bắt đầu | — |
 | 4 — Thư viện & bộ đề | Chưa bắt đầu | — |
 | 5 — Luyện tập | Chưa bắt đầu | — |
@@ -236,3 +236,13 @@ PHASE 0 XONG — CHỜ REVIEW
 - Còn tồn / cần reviewer xem: không có
 
 PHASE 1 XONG — CHỜ REVIEW
+
+### T2.1 — Script sinh fixture docx (cơ bản) — DONE
+- Ngày: 02/12/2026 23:14
+- File thay đổi: package.json, package-lock.json, tests/fixtures/generate.ts, tests/fixtures/expected.json, tests/fixtures/d1-basic.docx, d2-bold.docx, d3-underline.docx, d4-red.docx, d5-highlight.docx, d7-answer-table.docx, d8-image.docx
+- Đã làm:
+  - Cài `docx` (devDependency) và viết `tests/fixtures/generate.ts` sinh 7 file `.docx` mẫu tiếng Việt có dấu (d1–d5, d7, d8 kèm ảnh PNG nhúng từ buffer) cùng `tests/fixtures/expected.json`.
+  - Chạy `npm run fixtures` và kiểm tra bộ 4 lệnh (`lint`, `typecheck`, `test`, `build`).
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (74 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: không có
+- Còn tồn / cần reviewer xem: nhờ reviewer mở thử các file `.docx` bằng Word nếu cần xác nhận trực quan.

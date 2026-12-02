@@ -204,7 +204,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
 
 ### PHASE 2 — Đọc file Word (.docx)
 
-- [ ] **T2.1 — Script sinh fixture docx (cơ bản)**
+- [x] **T2.1 — Script sinh fixture docx (cơ bản)**
   - Đọc Spec: 13.3
   - Làm: cài `docx` (devDependency). `tests/fixtures/generate.ts` sinh vào `tests/fixtures/`: `d1-basic.docx`, `d2-bold.docx`, `d3-underline.docx`, `d4-red.docx`, `d5-highlight.docx`, `d7-answer-table.docx`, `d8-image.docx` (ảnh PNG nhỏ tạo từ buffer trong script), mỗi file 3–5 câu tiếng Việt có dấu. Ghi kèm file `tests/fixtures/expected.json`: số câu + đáp án đúng mong đợi của từng file. Commit cả file .docx đã sinh.
   - Xong khi: `npm run fixtures` chạy được, mở file bằng Word thấy đúng nội dung.
