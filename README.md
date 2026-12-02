@@ -1,75 +1,41 @@
-# React + TypeScript + Vite
+# App Ôn Trắc Nghiệm
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Ứng dụng ôn tập trắc nghiệm cá nhân, chạy hoàn toàn offline trên máy tính (trình duyệt/PWA) và Android (APK qua Capacitor). Toàn bộ dữ liệu được lưu cục bộ trên thiết bị bằng IndexedDB.
 
-Currently, two official plugins are available:
+## Yêu cầu môi trường
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- [Node.js](https://nodejs.org/) phiên bản `>= 20` (khuyến nghị Node 22 LTS).
 
-## React Compiler
+## Chạy ứng dụng trên máy tính
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```powershell
+npm install
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+- **Chạy chế độ phát triển** (`http://localhost:5173`):
+  ```powershell
+  npm run dev
+  ```
+- **Chạy bản build tối ưu** (`http://localhost:4173`):
+  ```powershell
+  npm start
+  ```
+  Hoặc nhấp đúp vào file `start-app.bat` ở thư mục gốc để build, chạy server tại `http://localhost:4173` và tự mở trình duyệt mặc định.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+> **Lưu ý:** Dữ liệu học tập trên máy tính được lưu trong IndexedDB gắn với origin `http://localhost:4173`. Không xoá dữ liệu trình duyệt của origin này và nên sao lưu định kỳ khi sử dụng.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Kiểm tra mã nguồn
 
+```powershell
+npm run lint
+npm run typecheck
+npm test
+npm run build
 ```
+
+## Tài liệu dự án
+
+- [Đặc tả xây dựng (Spec)](docs/Spec_AppTracNghiem_v1.0.md)
+- [Danh sách task](docs/Tasks_AppTracNghiem_v1.0.md)
+- [Nhật ký tiến độ](docs/Progress_Log.md)
+- [Nhật ký review](docs/Review_Log.md)

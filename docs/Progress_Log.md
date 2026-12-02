@@ -7,7 +7,7 @@
 
 | Phase | Trạng thái | Review |
 |---|---|---|
-| 0 — Khởi tạo | Đang làm | — |
+| 0 — Khởi tạo | Xong — chờ review | — |
 | 1 — Parser lõi | Chưa bắt đầu | — |
 | 2 — Đọc DOCX | Chưa bắt đầu | — |
 | 3 — UI nhập tài liệu | Chưa bắt đầu | — |
@@ -111,3 +111,16 @@
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (5 passed) · build ✅
 - Quyết định riêng / lệch so với Spec: không có
 - Còn tồn / cần reviewer xem: không có
+
+### T0.8 — README + start-app.bat — DONE
+- Ngày: 02/12/2026 22:41
+- File thay đổi: README.md, start-app.bat
+- Đã làm:
+  - Viết `README.md` (giới thiệu, yêu cầu Node >= 20, lệnh `dev`/`start`/kiểm tra và liên kết tới `docs/`).
+  - Tạo `start-app.bat` chạy `npm start` và tự mở `http://localhost:4173` bằng trình duyệt mặc định.
+  - Kiểm tra `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` và preview server cổng 4173 (HTTP 200).
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (5 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: không có
+- Còn tồn / cần reviewer xem: nhờ reviewer kiểm tra thực tế bằng thao tác double-click `start-app.bat` trên Windows nếu cần.
+
+PHASE 0 XONG — CHỜ REVIEW

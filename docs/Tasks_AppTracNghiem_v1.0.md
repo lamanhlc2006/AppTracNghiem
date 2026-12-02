@@ -123,7 +123,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Xong khi: test pass.
   - Commit: `feat(db): add dexie schema and types (T0.7)`
 
-- [ ] **T0.8 — README + start-app.bat**
+- [x] **T0.8 — README + start-app.bat**
   - Đọc Spec: 11.1
   - Làm: `README.md` (giới thiệu ngắn, yêu cầu Node, lệnh chạy dev/start, link tới docs). `start-app.bat`: `npm start` và mở `http://localhost:4173` bằng trình duyệt mặc định.
   - Xong khi: double-click `start-app.bat` chạy được app.
