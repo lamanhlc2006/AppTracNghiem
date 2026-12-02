@@ -283,7 +283,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Làm: thông tin deck, các nút chế độ học (tạm disable, ghi "Sắp có"), danh sách câu: tìm kiếm theo nội dung (bỏ dấu khi so sánh), lọc Tất cả / Đánh dấu / Cần kiểm tra, nút đánh dấu sao từng câu. Danh sách > 200 câu phải cuộn mượt (phân trang 50 câu hoặc virtual list tự viết đơn giản).
   - Commit: `feat(deck): add deck detail page (T4.2)`
 
-- [ ] **T4.3 — Trang sửa câu hỏi**
+- [x] **T4.3 — Trang sửa câu hỏi**
   - Đọc Spec: 9 (`#/deck/:id/question/:qid`)
   - Làm: tái sử dụng form sửa ở T3.4 (tách thành `src/features/deck/QuestionForm.tsx` dùng chung). Lưu → cập nhật `updatedAt`, tính lại `needsReview`.
   - Commit: `feat(deck): edit single question (T4.3)`

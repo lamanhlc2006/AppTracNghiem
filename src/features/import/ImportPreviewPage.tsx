@@ -4,12 +4,11 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { createDeckFromParsed } from '../../db/repositories/deckRepo';
 import { computeNeedsReview } from '../../db/repositories/questionRepo';
 import { parseQuestions } from '../../import/parser/parseQuestions';
-import { LOCK_POSITION } from '../../import/parser/patterns';
 import type { ParsedQuestion, ParseOptions, ParseWarningCode } from '../../import/types';
 import { STRINGS } from '../../lib/strings';
+import { QuestionForm, type QuestionFormSubmitData } from '../deck/QuestionForm';
 import { useImportStore } from './importStore';
 
-const LABELS = 'ABCDEFGH';
 const REVIEW_BLOCKING_CODES = new Set<ParseWarningCode>([
   'NO_CORRECT_ANSWER',
   'TOO_FEW_OPTIONS',
@@ -47,187 +46,36 @@ function fromNumberedMode(mode: NumberedMode): ParseOptions['allowNumberedQuesti
   return 'auto';
 }
 
-interface EditableOptionRow {
-  key: number;
-  text: string;
-  correct: boolean;
-}
+function applyFormEditToParsed(
+  question: ParsedQuestion,
+  form: QuestionFormSubmitData,
+): ParsedQuestion {
+  const preservedWarnings = question.warnings.filter((w) => !REVIEW_BLOCKING_CODES.has(w));
+  if (form.options.length < 2) {
+    preservedWarnings.push('TOO_FEW_OPTIONS');
+  }
+  if (form.correctLabels.length === 0) {
+    preservedWarnings.push('NO_CORRECT_ANSWER');
+  }
 
-interface QuestionEditorProps {
-  question: ParsedQuestion;
-  onSave: (updated: ParsedQuestion) => void;
-  onCancel: () => void;
-}
-
-function QuestionEditor({ question, onSave, onCancel }: QuestionEditorProps) {
-  const correctSet = new Set(question.correctLabels.map((l) => l.toUpperCase()));
-  const [text, setText] = useState(question.text);
-  const [explanation, setExplanation] = useState(question.explanation ?? '');
-  const [nextKey, setNextKey] = useState(question.options.length + 1);
-  const [rows, setRows] = useState<EditableOptionRow[]>(() =>
-    question.options.map((opt, idx) => ({
-      key: idx + 1,
-      text: opt.text,
-      correct: correctSet.has(opt.label.toUpperCase()),
+  const updated: ParsedQuestion = {
+    ...question,
+    text: form.text,
+    options: form.options.map(({ label, text, lockPosition }) => ({
+      label,
+      text,
+      lockPosition,
     })),
-  );
-
-  const handleAddOption = () => {
-    if (rows.length >= LABELS.length) return;
-    setRows((prev) => [...prev, { key: nextKey, text: '', correct: false }]);
-    setNextKey((k) => k + 1);
+    correctLabels: form.correctLabels,
+    type: form.type,
+    warnings: preservedWarnings,
   };
-
-  const handleRemoveOption = (key: number) => {
-    setRows((prev) => prev.filter((r) => r.key !== key));
-  };
-
-  const handleSave = () => {
-    const cleanRows = rows
-      .map((r) => ({ ...r, text: r.text.trim() }))
-      .filter((r) => r.text.length > 0)
-      .slice(0, LABELS.length);
-
-    const options = cleanRows.map((r, idx) => ({
-      label: LABELS[idx]!,
-      text: r.text,
-      lockPosition: LOCK_POSITION.test(r.text),
-    }));
-
-    const correctLabels = cleanRows
-      .map((r, idx) => (r.correct ? LABELS[idx]! : null))
-      .filter((l): l is string => l !== null);
-
-    const preservedWarnings = question.warnings.filter((w) => !REVIEW_BLOCKING_CODES.has(w));
-    if (options.length < 2) {
-      preservedWarnings.push('TOO_FEW_OPTIONS');
-    }
-    if (correctLabels.length === 0) {
-      preservedWarnings.push('NO_CORRECT_ANSWER');
-    }
-
-    const updated: ParsedQuestion = {
-      ...question,
-      text: text.trim(),
-      options,
-      correctLabels,
-      type: correctLabels.length > 1 ? 'multi' : 'single',
-      warnings: preservedWarnings,
-    };
-    const trimmedExp = explanation.trim();
-    if (trimmedExp) {
-      updated.explanation = trimmedExp;
-    } else {
-      delete updated.explanation;
-    }
-
-    onSave(updated);
-  };
-
-  return (
-    <div className="flex flex-col gap-3">
-      <label className="flex flex-col gap-1">
-        <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-          {STRINGS.importPreview.questionTextLabel}
-        </span>
-        <textarea
-          rows={3}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-        />
-      </label>
-
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-            {STRINGS.importPreview.optionsLabel}
-          </span>
-          {rows.length < LABELS.length && (
-            <button
-              type="button"
-              onClick={handleAddOption}
-              className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-xs font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/40"
-            >
-              + {STRINGS.importPreview.addOptionButton}
-            </button>
-          )}
-        </div>
-
-        {rows.map((row, idx) => (
-          <div key={row.key} className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              aria-label={`${STRINGS.importPreview.optionCorrectAria} ${LABELS[idx] ?? idx + 1}`}
-              checked={row.correct}
-              onChange={(e) =>
-                setRows((prev) =>
-                  prev.map((item) =>
-                    item.key === row.key ? { ...item, correct: e.target.checked } : item,
-                  ),
-                )
-              }
-              className="h-5 w-5 shrink-0 rounded border-slate-300"
-            />
-            <span className="w-6 shrink-0 text-center text-sm font-semibold">
-              {LABELS[idx] ?? idx + 1}.
-            </span>
-            <input
-              type="text"
-              value={row.text}
-              placeholder={STRINGS.importPreview.optionPlaceholder}
-              onChange={(e) =>
-                setRows((prev) =>
-                  prev.map((item) =>
-                    item.key === row.key ? { ...item, text: e.target.value } : item,
-                  ),
-                )
-              }
-              className="min-h-11 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-            />
-            <button
-              type="button"
-              aria-label={`${STRINGS.importPreview.removeOptionAria} ${LABELS[idx] ?? idx + 1}`}
-              onClick={() => handleRemoveOption(row.key)}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-slate-300 px-2 text-xs text-slate-600 hover:bg-red-50 hover:text-red-700 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-red-950/40 dark:hover:text-red-300"
-            >
-              ✕
-            </button>
-          </div>
-        ))}
-      </div>
-
-      <label className="flex flex-col gap-1">
-        <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-          {STRINGS.importPreview.explanationLabel}
-        </span>
-        <textarea
-          rows={2}
-          value={explanation}
-          placeholder={STRINGS.importPreview.explanationPlaceholder}
-          onChange={(e) => setExplanation(e.target.value)}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-        />
-      </label>
-
-      <div className="flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-        >
-          {STRINGS.importPreview.cancelButton}
-        </button>
-        <button
-          type="button"
-          onClick={handleSave}
-          className="inline-flex min-h-11 items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-400"
-        >
-          {STRINGS.importPreview.saveQuestionButton}
-        </button>
-      </div>
-    </div>
-  );
+  if (form.explanation) {
+    updated.explanation = form.explanation;
+  } else {
+    delete updated.explanation;
+  }
+  return updated;
 }
 
 export function ImportPreviewPage() {
@@ -575,9 +423,18 @@ export function ImportPreviewPage() {
                 </div>
 
                 {isEditing ? (
-                  <QuestionEditor
-                    question={question}
-                    onSave={(updated) => handleQuestionSave(index, updated)}
+                  <QuestionForm
+                    initialValue={{
+                      text: question.text,
+                      options: question.options.map((opt) => ({
+                        text: opt.text,
+                        correct: correctSet.has(opt.label.toUpperCase()),
+                      })),
+                      explanation: question.explanation,
+                    }}
+                    onSubmit={(form) =>
+                      handleQuestionSave(index, applyFormEditToParsed(question, form))
+                    }
                     onCancel={() => setEditingIndex(null)}
                   />
                 ) : (

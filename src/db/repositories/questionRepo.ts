@@ -102,3 +102,70 @@ export async function toggleQuestionBookmark(id: ID): Promise<0 | 1 | undefined>
   await db.questions.update(id, { bookmarked: next, updatedAt: Date.now() });
   return next;
 }
+
+export interface UpdateQuestionInput {
+  text: string;
+  options: { id?: ID; text: string; lockPosition: boolean }[];
+  correctIndexes: number[];
+  explanation?: string;
+}
+
+/** Update an existing question, recomputing `needsReview`, warnings, and `updatedAt`. */
+export async function updateQuestion(id: ID, input: UpdateQuestionInput): Promise<void> {
+  const existing = await db.questions.get(id);
+  if (!existing) {
+    throw new Error('Question not found');
+  }
+
+  const options: QuestionOption[] = input.options.map((opt) => {
+    const item: QuestionOption = {
+      id: opt.id ?? newId(),
+      text: opt.text,
+    };
+    if (opt.lockPosition) {
+      item.lockPosition = true;
+    }
+    return item;
+  });
+
+  const correctOptionIds: ID[] = [];
+  for (const idx of input.correctIndexes) {
+    const target = options[idx];
+    if (target && !correctOptionIds.includes(target.id)) {
+      correctOptionIds.push(target.id);
+    }
+  }
+
+  const warnings = (existing.warnings ?? []).filter((w) => !REVIEW_WARNING_CODES.has(w));
+  if (options.length < 2) {
+    warnings.push('TOO_FEW_OPTIONS');
+  }
+  if (correctOptionIds.length === 0) {
+    warnings.push('NO_CORRECT_ANSWER');
+  }
+
+  const now = Date.now();
+  const updated: Question = {
+    ...existing,
+    text: input.text,
+    options,
+    correctOptionIds,
+    type: correctOptionIds.length > 1 ? 'multi' : 'single',
+    needsReview: computeNeedsReview(options.length, correctOptionIds.length, warnings),
+    updatedAt: now,
+  };
+
+  if (input.explanation) {
+    updated.explanation = input.explanation;
+  } else {
+    delete updated.explanation;
+  }
+
+  if (warnings.length > 0) {
+    updated.warnings = warnings;
+  } else {
+    delete updated.warnings;
+  }
+
+  await db.questions.put(updated);
+}

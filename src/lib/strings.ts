@@ -134,4 +134,11 @@ export const STRINGS = {
     nextPage: 'Trang sau',
     pageInfo: 'Trang',
   },
+  questionEdit: {
+    notFound: 'Không tìm thấy câu hỏi này.',
+    backToDeck: 'Quay lại bộ đề',
+    saveButton: 'Lưu câu hỏi',
+    savingButton: 'Đang lưu...',
+    saveFailed: 'Không lưu được câu hỏi. Hãy thử lại.',
+  },
 } as const;

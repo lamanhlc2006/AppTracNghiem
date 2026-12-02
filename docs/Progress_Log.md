@@ -372,3 +372,14 @@ PHASE 3 XONG — CHỜ REVIEW
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (122 passed) · build ✅
 - Quyết định riêng / lệch so với Spec: phân trang 50 câu/trang cho danh sách lớn.
 - Còn tồn / cần reviewer xem: không có
+
+### T4.3 — Trang sửa câu hỏi — DONE
+- Ngày: 02/12/2026 23:52
+- File thay đổi: src/features/deck/QuestionForm.tsx, src/features/import/ImportPreviewPage.tsx, src/db/repositories/questionRepo.ts, src/lib/strings.ts, src/features/deck/QuestionEditPage.tsx, src/features/deck/QuestionEditPage.test.tsx
+- Đã làm:
+  - Tách form chỉnh sửa câu hỏi dùng chung sang `src/features/deck/QuestionForm.tsx` và cập nhật `ImportPreviewPage` dùng lại component này.
+  - Thêm `updateQuestion` trong `questionRepo.ts` giữ nguyên ID các đáp án cũ (tạo UUID cho đáp án mới), tính lại `type`, `warnings`, `needsReview` và cập nhật `updatedAt`.
+  - Xây dựng `QuestionEditPage` (`#/deck/:id/question/:qid`) và viết test trong `QuestionEditPage.test.tsx`.
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (123 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: không có
+- Còn tồn / cần reviewer xem: không có
