@@ -154,6 +154,8 @@ export const STRINGS = {
     practiceExcludedPrefix: 'Bỏ qua',
     practiceExcludedSuffix: 'câu cần kiểm tra',
     practiceValidUnit: 'câu',
+    practiceResumePrefix: 'Tiếp tục (câu',
+    practiceRestartButton: 'Bắt đầu lại',
   },
   studyPage: {
     loading: 'Đang tải phiên học...',

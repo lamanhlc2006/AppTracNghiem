@@ -3,11 +3,14 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { ParsedQuestion } from '../../import/types';
 import { db } from '../db';
 import {
+  closeAbandonedAttempt,
   finishAttempt,
   getAttempt,
   getAttemptAnswers,
+  getUnfinishedPracticeAttempt,
   recordAnswer,
   startAttempt,
+  updateAttemptCursor,
 } from './attemptRepo';
 import { createDeckFromParsed, getDeck } from './deckRepo';
 import { getQuestionsByDeck } from './questionRepo';
@@ -115,5 +118,62 @@ describe('attemptRepo', () => {
 
     const deck = await getDeck(deckId);
     expect(deck?.lastStudiedAt).toBe(startedAt + 8000);
+  });
+
+  it('persists queue, cursor, seed and resolves unfinished practice attempts', async () => {
+    const sample: ParsedQuestion[] = [
+      {
+        sourceNumber: 1,
+        text: 'Q1',
+        options: [
+          { label: 'A', text: '1', lockPosition: false },
+          { label: 'B', text: '2', lockPosition: false },
+        ],
+        correctLabels: ['A'],
+        type: 'single',
+        warnings: [],
+        lineRange: [0, 3],
+      },
+      {
+        sourceNumber: 2,
+        text: 'Q2',
+        options: [
+          { label: 'A', text: '1', lockPosition: false },
+          { label: 'B', text: '2', lockPosition: false },
+        ],
+        correctLabels: ['B'],
+        type: 'single',
+        warnings: [],
+        lineRange: [4, 7],
+      },
+    ];
+
+    const deckId = await createDeckFromParsed('Lý', 'docx', undefined, sample);
+    const questions = await getQuestionsByDeck(deckId);
+    const queue = [questions[1]!.id, questions[0]!.id];
+
+    const attempt = await startAttempt({
+      deckId,
+      mode: 'practice',
+      total: 2,
+      queue,
+      cursor: 0,
+      seed: 123456,
+      settings: { shuffleQuestions: true, shuffleOptions: true },
+    });
+
+    const unfinished = await getUnfinishedPracticeAttempt(deckId);
+    expect(unfinished?.id).toBe(attempt.id);
+    expect(unfinished?.queue).toEqual(queue);
+    expect(unfinished?.seed).toBe(123456);
+    expect(unfinished?.cursor).toBe(0);
+
+    await updateAttemptCursor(attempt.id, 1);
+    const updated = await getAttempt(attempt.id);
+    expect(updated?.cursor).toBe(1);
+
+    await closeAbandonedAttempt(attempt.id);
+    expect(await getAttempt(attempt.id)).toBeUndefined();
+    expect(await getUnfinishedPracticeAttempt(deckId)).toBeUndefined();
   });
 });

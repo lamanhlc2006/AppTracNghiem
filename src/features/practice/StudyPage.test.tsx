@@ -350,3 +350,88 @@ describe('StudyPage (T5.6)', () => {
     expect(screen.getByText('2/2')).toBeInTheDocument();
   });
 });
+
+describe('StudyPage (T5.7)', () => {
+  async function seedFifteenQuestionDeck() {
+    await setSetting('shuffleQuestions', false);
+    await setSetting('shuffleOptions', true);
+
+    const sample: ParsedQuestion[] = Array.from({ length: 15 }, (_, idx) => {
+      const n = idx + 1;
+      return {
+        sourceNumber: n,
+        text: `Câu hỏi số ${n}?`,
+        options: [
+          { label: 'A', text: `Đúng ${n}`, lockPosition: false },
+          { label: 'B', text: `Sai ${n}`, lockPosition: false },
+        ],
+        correctLabels: ['A'],
+        type: 'single',
+        warnings: [],
+        lineRange: [idx * 3, idx * 3 + 2],
+      };
+    });
+
+    return createDeckFromParsed('Đề 15 câu', 'docx', 'de15.docx', sample);
+  }
+
+  it('answers 10 questions, closes/remounts app, offers Tiếp tục (câu 11/15) + Bắt đầu lại, and resumes at Q11', async () => {
+    const deckId = await seedFifteenQuestionDeck();
+    const firstRender = renderPracticeFlow(`/deck/${deckId}`);
+
+    fireEvent.click(await screen.findByRole('button', { name: /Luyện tập/ }));
+    await screen.findByRole('heading', { name: 'Câu 1/15' });
+
+    // Answer questions 1..10 (advancing after each; also closes right on Q11)
+    for (let q = 1; q <= 10; q++) {
+      await screen.findByText(`Câu hỏi số ${q}?`);
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(`Đúng ${q}$`) }));
+      await screen.findByText(/Chính xác!/);
+      fireEvent.click(screen.getByRole('button', { name: STRINGS.studyPage.nextButton }));
+    }
+
+    await screen.findByRole('heading', { name: 'Câu 11/15' });
+    expect(screen.getByText('Câu hỏi số 11?')).toBeInTheDocument();
+
+    // Simulate closing tab and clearing in-memory Zustand state completely
+    firstRender.unmount();
+    useStudySessionStore.getState().resetAll();
+
+    // Reopen DeckDetailPage
+    renderPracticeFlow(`/deck/${deckId}`);
+
+    const resumeBtn = await screen.findByRole('button', { name: 'Tiếp tục (câu 11/15)' });
+    const restartBtn = screen.getByRole('button', {
+      name: STRINGS.deckDetail.practiceRestartButton,
+    });
+    expect(resumeBtn).toBeEnabled();
+    expect(restartBtn).toBeEnabled();
+
+    // Click Resume -> opens directly at Q11
+    fireEvent.click(resumeBtn);
+    await screen.findByRole('heading', { name: 'Câu 11/15' });
+    expect(screen.getByText('Câu hỏi số 11?')).toBeInTheDocument();
+
+    // Return to deck and click Bắt đầu lại -> starts fresh at Q1
+    fireEvent.click(screen.getByRole('button', { name: STRINGS.studyPage.exitButton }));
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: STRINGS.studyPage.exitConfirmAction }),
+    );
+
+    const restartAgainBtn = await screen.findByRole('button', {
+      name: STRINGS.deckDetail.practiceRestartButton,
+    });
+    fireEvent.click(restartAgainBtn);
+
+    await screen.findByRole('heading', { name: 'Câu 1/15' });
+    expect(screen.getByText('Câu hỏi số 1?')).toBeInTheDocument();
+
+    const attempts = await db.attempts.where('deckId').equals(deckId).toArray();
+    expect(attempts).toHaveLength(2);
+    const closedOld = attempts.find((a) => a.finishedAt !== undefined);
+    const activeNew = attempts.find((a) => a.finishedAt === undefined);
+    expect(closedOld?.correct).toBe(10);
+    expect(activeNew?.cursor).toBe(0);
+  });
+});

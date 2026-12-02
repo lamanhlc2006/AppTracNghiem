@@ -8,6 +8,9 @@ export interface StartAttemptInput {
   mode: Attempt['mode'];
   total: number;
   settings: Attempt['settings'];
+  queue?: ID[];
+  cursor?: number;
+  seed?: number;
   startedAt?: number;
 }
 
@@ -22,6 +25,15 @@ export async function startAttempt(input: StartAttemptInput): Promise<Attempt> {
     correct: 0,
     settings: input.settings,
   };
+  if (input.queue !== undefined) {
+    attempt.queue = [...input.queue];
+    attempt.cursor = input.cursor ?? 0;
+  } else if (input.cursor !== undefined) {
+    attempt.cursor = input.cursor;
+  }
+  if (input.seed !== undefined) {
+    attempt.seed = input.seed;
+  }
   await db.attempts.add(attempt);
   return attempt;
 }
@@ -33,12 +45,14 @@ export interface RecordAnswerInput {
   selectedOptionIds: ID[];
   isCorrect: boolean;
   timeMs: number;
+  nextCursor?: number;
   now?: number;
 }
 
 /**
  * Record an answered question: insert `AttemptAnswer`, update Leitner `ReviewState`,
- * update `attempt.correct` and `deck.lastStudiedAt` in one transaction.
+ * update `attempt.correct` (and optional `attempt.cursor`), and `deck.lastStudiedAt`
+ * in one transaction.
  */
 export async function recordAnswer(input: RecordAnswerInput): Promise<AttemptAnswer> {
   const now = input.now ?? Date.now();
@@ -68,10 +82,17 @@ export async function recordAnswer(input: RecordAnswerInput): Promise<AttemptAns
       );
       await db.reviewStates.put(nextReview);
 
-      if (input.isCorrect) {
+      if (input.isCorrect || input.nextCursor !== undefined) {
         const attempt = await db.attempts.get(input.attemptId);
         if (attempt) {
-          await db.attempts.update(input.attemptId, { correct: attempt.correct + 1 });
+          const patch: Partial<Attempt> = {};
+          if (input.isCorrect) {
+            patch.correct = attempt.correct + 1;
+          }
+          if (input.nextCursor !== undefined) {
+            patch.cursor = input.nextCursor;
+          }
+          await db.attempts.update(input.attemptId, patch);
         }
       }
 
@@ -80,6 +101,37 @@ export async function recordAnswer(input: RecordAnswerInput): Promise<AttemptAns
   );
 
   return answer;
+}
+
+/** Persist updated question cursor on an attempt. */
+export async function updateAttemptCursor(attemptId: ID, cursor: number): Promise<void> {
+  await db.attempts.update(attemptId, { cursor });
+}
+
+/** Find the most recent unfinished practice attempt (with a saved queue) for a deck. */
+export async function getUnfinishedPracticeAttempt(deckId: ID): Promise<Attempt | undefined> {
+  const rows = await db.attempts.where('[deckId+mode]').equals([deckId, 'practice']).toArray();
+  const unfinished = rows.filter(
+    (a) => a.finishedAt === undefined && Array.isArray(a.queue) && a.queue.length > 0,
+  );
+  if (unfinished.length === 0) {
+    return undefined;
+  }
+  unfinished.sort((a, b) => b.startedAt - a.startedAt);
+  return unfinished[0];
+}
+
+/**
+ * Close an unfinished attempt when the user restarts: delete empty attempts with
+ * no answers recorded, or finalize non-empty ones so answered history is kept cleanly.
+ */
+export async function closeAbandonedAttempt(attemptId: ID, now = Date.now()): Promise<void> {
+  const answerCount = await db.attemptAnswers.where('attemptId').equals(attemptId).count();
+  if (answerCount === 0) {
+    await db.attempts.delete(attemptId);
+    return;
+  }
+  await finishAttempt(attemptId, now);
 }
 
 /** Finalize an attempt by setting `finishedAt`, `durationSec`, and verified `correct` count. */

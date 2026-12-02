@@ -6,6 +6,7 @@ import {
   getAttempt,
   getAttemptAnswers,
   recordAnswer,
+  updateAttemptCursor,
 } from '../../db/repositories/attemptRepo';
 import { getDeck } from '../../db/repositories/deckRepo';
 import { getQuestionsByDeck, toggleQuestionBookmark } from '../../db/repositories/questionRepo';
@@ -90,28 +91,31 @@ export function StudyPage() {
       const questionById = new Map<ID, Question>(questions.map((q) => [q.id, q]));
       const stored = useStudySessionStore.getState().sessions[attempt.id];
 
-      const seed = stored?.seed ?? attempt.startedAt >>> 0;
+      const seed = attempt.seed ?? stored?.seed ?? attempt.startedAt >>> 0;
       const queue =
-        stored?.queue ??
-        buildPracticeQueue(questions, {
-          shuffle: attempt.settings.shuffleQuestions,
-          seed,
-        });
+        attempt.queue && attempt.queue.length > 0
+          ? attempt.queue
+          : (stored?.queue ??
+            buildPracticeQueue(questions, {
+              shuffle: attempt.settings.shuffleQuestions,
+              seed,
+            }));
 
       const fallbackCursor = Math.min(answers.length, Math.max(0, queue.length - 1));
-      const initialCursor =
-        stored !== undefined
-          ? Math.min(stored.cursor, Math.max(0, queue.length - 1))
-          : fallbackCursor;
+      const rawCursor = attempt.cursor ?? stored?.cursor ?? fallbackCursor;
+      const initialCursor = Math.min(Math.max(0, rawCursor), Math.max(0, queue.length - 1));
 
-      if (!stored) {
-        useStudySessionStore.getState().setSession({
-          attemptId: attempt.id,
-          queue,
-          seed,
-          cursor: initialCursor,
-        });
-      }
+      useStudySessionStore.getState().setSession({
+        attemptId: attempt.id,
+        queue,
+        seed,
+        cursor: initialCursor,
+      });
+
+      const currentQId = queue[initialCursor];
+      const existingAnswer = currentQId
+        ? answers.find((a) => a.questionId === currentQId)
+        : undefined;
 
       setContext({
         attempt,
@@ -122,7 +126,14 @@ export function StudyPage() {
       });
       setCursor(initialCursor);
       setSelectedMultiIds([]);
-      setSubmitted(null);
+      setSubmitted(
+        existingAnswer
+          ? {
+              selectedOptionIds: existingAnswer.selectedOptionIds,
+              isCorrect: existingAnswer.isCorrect,
+            }
+          : null,
+      );
       setActionError(null);
       questionStartedAtRef.current = nowMs();
       setLoading(false);
@@ -167,6 +178,7 @@ export function StudyPage() {
       const uniqueSelected = [...new Set(selectedOptionIds)];
       const correct = isAnswerCorrect(currentQuestion, uniqueSelected);
       const elapsed = nowMs() - questionStartedAtRef.current;
+      const nextCursor = cursor + 1 < context.queue.length ? cursor + 1 : cursor;
 
       try {
         await recordAnswer({
@@ -176,6 +188,7 @@ export function StudyPage() {
           selectedOptionIds: uniqueSelected,
           isCorrect: correct,
           timeMs: elapsed,
+          nextCursor,
         });
         setSubmitted({
           selectedOptionIds: uniqueSelected,
@@ -187,7 +200,7 @@ export function StudyPage() {
         setSubmitting(false);
       }
     },
-    [context, currentQuestion, finishing, submitted, submitting],
+    [context, currentQuestion, cursor, finishing, submitted, submitting],
   );
 
   const toggleMultiOption = useCallback(
@@ -224,6 +237,7 @@ export function StudyPage() {
     const isLastQuestion = cursor >= totalQuestions - 1;
     if (!isLastQuestion) {
       const nextCursor = cursor + 1;
+      await updateAttemptCursor(context.attempt.id, nextCursor);
       setCursor(nextCursor);
       setSelectedMultiIds([]);
       setSubmitted(null);

@@ -44,6 +44,9 @@ export interface Attempt {
   durationSec?: number;
   total: number;
   correct: number;
+  queue?: ID[];
+  cursor?: number;
+  seed?: number;
   settings: {
     shuffleQuestions: boolean;
     shuffleOptions: boolean;

@@ -12,7 +12,7 @@
 | 2 — Đọc DOCX | Xong — chờ review | ĐẠT (02/12/2026) |
 | 3 — UI nhập tài liệu | Xong — chờ review | ĐẠT (02/12/2026) |
 | 4 — Thư viện & bộ đề | Xong — chờ review | ĐẠT (02/12/2026) |
-| 5 — Luyện tập | Đang làm | — |
+| 5 — Luyện tập | Xong — chờ review | — |
 | 6 — Thi thử | Chưa bắt đầu | — |
 | 7 — Chế độ ôn | Chưa bắt đầu | — |
 | 8 — Thống kê | Chưa bắt đầu | — |
@@ -457,3 +457,17 @@ PHASE 4 XONG — CHỜ REVIEW
   - Ghi chú thiết kế: Spec 8.6 gán đồng thời `1–8 / A–H` chọn đáp án và `B` đánh dấu; ưu tiên `B`/`b` cho đánh dấu để tránh vô tình nộp nhầm đáp án B khi bấm `b`, còn phím `2` chọn đáp án thứ 2 (B) một cách rõ ràng.
   - Thêm test tại [src/features/practice/StudyPage.test.tsx](src/features/practice/StudyPage.test.tsx) và [src/features/practice/studyShortcuts.test.ts](src/features/practice/studyShortcuts.test.ts).
 - **Kiểm tra:** `npm run lint`, `npm run typecheck`, `npm test` (28 file, 149 test passed), `npm run build` đều PASS.
+
+### T5.7 — Lưu tiến độ & tiếp tục
+- **Đã làm:**
+  - Cập nhật [src/db/types.ts](src/db/types.ts): thêm `queue?: ID[]`, `cursor?: number`, `seed?: number` vào `Attempt`.
+  - Cập nhật schema Dexie lên `version(2)` tại [src/db/db.ts](src/db/db.ts):
+    - Thay đổi schema bảng `attempts`: thêm index `[deckId+mode]` thành `'id, deckId, startedAt, [deckId+startedAt], [deckId+mode]'`.
+    - Hàm `.upgrade()` gán `cursor = 0` cho các bản ghi `attempts` v1 cũ chưa có `cursor`.
+  - Cập nhật [src/db/repositories/attemptRepo.ts](src/db/repositories/attemptRepo.ts): lưu `queue`/`cursor`/`seed` trong `startAttempt`, cập nhật `nextCursor` nguyên tử trong transaction của `recordAnswer`, thêm `updateAttemptCursor`, `getUnfinishedPracticeAttempt` và `closeAbandonedAttempt`.
+  - Cập nhật [src/features/practice/StudyPage.tsx](src/features/practice/StudyPage.tsx): đọc ưu tiên `queue`, `seed`, `cursor` từ `Attempt` trong Dexie, khôi phục trạng thái đã trả lời nếu câu tại `cursor` đã có trong `attemptAnswers`, và lưu tiến độ sau mỗi lần trả lời / bấm `Tiếp`.
+  - Cập nhật [src/features/practice/StudyModesPanel.tsx](src/features/practice/StudyModesPanel.tsx) và [src/lib/strings.ts](src/lib/strings.ts): khi có phiên luyện tập chưa xong, hiển thị `Tiếp tục (câu x/y)` và `Bắt đầu lại`.
+  - Thêm test tại [src/db/db.test.ts](src/db/db.test.ts) (upgrade v1 → v2), [src/db/repositories/attemptRepo.test.ts](src/db/repositories/attemptRepo.test.ts) và [src/features/practice/StudyPage.test.tsx](src/features/practice/StudyPage.test.tsx) (làm 10 câu, unmount + xoá state bộ nhớ, mở lại tiếp tục đúng câu 11/15 và test `Bắt đầu lại`).
+- **Kiểm tra:** `npm run lint`, `npm run typecheck`, `npm test` (28 file, 152 test passed), `npm run build` và kiểm tra lõi thuần khiết (`src/study`, `src/import`) đều PASS.
+
+PHASE 5 XONG — CHỜ REVIEW

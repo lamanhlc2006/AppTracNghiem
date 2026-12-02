@@ -329,7 +329,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Làm: câu `multi` → checkbox + nút "Xác nhận". Nút đánh dấu sao trong lúc học. Phím tắt Spec 8.6 (chỉ desktop, không bắt phím khi đang gõ trong input).
   - Commit: `feat(practice): multi-answer, bookmark and shortcuts (T5.6)`
 
-- [ ] **T5.7 — Lưu tiến độ & tiếp tục**
+- [x] **T5.7 — Lưu tiến độ & tiếp tục**
   - Làm: lưu thứ tự câu + seed + vị trí hiện tại vào Attempt (thêm trường `queue: ID[]`, `cursor: number`, `seed: number` vào type `Attempt`; nâng `db.version(2)` nếu cần index mới). Trang deck: nếu có attempt luyện tập chưa xong → nút "Tiếp tục (câu x/y)" + "Bắt đầu lại". Ghi rõ thay đổi schema vào log.
   - Xong khi: làm 10 câu, đóng tab, mở lại → tiếp tục đúng câu 11.
   - Commit: `feat(practice): resume unfinished practice (T5.7)`
