@@ -64,3 +64,14 @@
 - Kiểm tra: lint ✅ · typecheck ✅ · build ✅ (test chưa cài — làm ở T0.4)
 - Quyết định riêng / lệch so với Spec: không có
 - Còn tồn / cần reviewer xem: không có
+
+### T0.4 — Vitest — DONE
+- Ngày: 02/12/2026 22:36
+- File thay đổi: package.json, package-lock.json, vite.config.ts, src/lib/format.ts, src/lib/format.test.ts
+- Đã làm:
+  - Cài `vitest`, `jsdom`, `@testing-library/react`, `@testing-library/jest-dom`, `fake-indexeddb`.
+  - Cấu hình `test.environment: 'node'` trong `vite.config.ts`.
+  - Tạo `src/lib/format.ts` với `formatPercent` và unit test `src/lib/format.test.ts` (2 tests).
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (2 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: không có
+- Còn tồn / cần reviewer xem: không có

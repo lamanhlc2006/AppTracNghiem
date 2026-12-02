@@ -101,7 +101,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Xong khi: `npm run lint` pass.
   - Commit: `chore: add prettier and lint config (T0.3)`
 
-- [ ] **T0.4 — Vitest**
+- [x] **T0.4 — Vitest**
   - Làm: cài `vitest`, `jsdom`, `@testing-library/react`, `@testing-library/jest-dom`, `fake-indexeddb`. Cấu hình `test` trong `vite.config.ts` (environment mặc định `node`; file test UI dùng comment `// @vitest-environment jsdom`). Tạo `src/lib/format.ts` với hàm `formatPercent(value: number): string` (vd `0.756 → "76%"`) + test.
   - Xong khi: bộ kiểm tra 4 lệnh (mục A.5) pass.
   - Commit: `test: set up vitest (T0.4)`
