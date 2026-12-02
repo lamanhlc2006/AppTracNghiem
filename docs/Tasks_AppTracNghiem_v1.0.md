@@ -349,7 +349,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Xong khi: đổi tab 1 phút quay lại đồng hồ vẫn đúng.
   - Commit: `feat(exam): add timed exam screen (T6.2)`
 
-- [ ] **T6.3 — Trang kết quả & xem lại**
+- [x] **T6.3 — Trang kết quả & xem lại**
   - Đọc Spec: 9 (`#/result/:attemptId`)
   - Làm: điểm /10 (1 chữ số thập phân), %, thời gian làm, danh sách câu (lọc: tất cả / sai / chưa làm) có hiện đáp án đã chọn + đáp án đúng + giải thích, đúng thứ tự & nhãn như lúc làm (dùng seed). Dùng chung cho kết quả luyện tập.
   - Commit: `feat(exam): add result and review page (T6.3)`

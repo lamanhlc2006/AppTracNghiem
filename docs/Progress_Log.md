@@ -13,7 +13,7 @@
 | 3 — UI nhập tài liệu | Xong — chờ review | ĐẠT (02/12/2026) |
 | 4 — Thư viện & bộ đề | Xong — chờ review | ĐẠT (02/12/2026) |
 | 5 — Luyện tập | Xong — chờ review | ĐẠT (03/12/2026) |
-| 6 — Thi thử | Đang làm | — |
+| 6 — Thi thử | Xong — chờ review | — |
 | 7 — Chế độ ôn | Chưa bắt đầu | — |
 | 8 — Thống kê | Chưa bắt đầu | — |
 | 9 — Cài đặt & Sao lưu | Chưa bắt đầu | — |
@@ -496,3 +496,18 @@ PHASE 5 XONG — CHỜ REVIEW
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (30 files / 160 passed) · build ✅ · pure core check ✅
 - Quyết định riêng / lệch so với Spec: tách màn thi thử thành `ExamSessionView` được `StudyPage` render theo `attempt.mode === 'exam'` để giữ code rõ ràng trên cùng route `#/study/:attemptId`. Câu bỏ trống khi nộp không tạo `AttemptAnswer` để T6.3 phân biệt rõ `sai` và `chưa làm` và tránh làm sai lệch `ReviewState`.
 - Còn tồn / cần reviewer xem: màn hình kết quả đầy đủ (điểm /10, bộ lọc tất cả/sai/chưa làm, xem lại đáp án theo đúng thứ tự seed) sẽ làm ở T6.3.
+
+### T6.3 — Trang kết quả & xem lại — DONE
+- Ngày: 03/12/2026 00:46
+- File thay đổi: src/features/exam/ResultPage.tsx, src/features/exam/ResultPage.test.tsx, src/lib/strings.ts
+- Đã làm:
+  - Hoàn thiện `ResultPage` (`#/result/:attemptId`) dùng chung cho cả Thi thử và Luyện tập: hiển thị điểm `/10` (1 chữ số thập phân), số câu đúng/tổng, `%` tỉ lệ đúng và thời gian làm bài.
+  - Xây dựng danh sách xem lại từng câu theo đúng thứ tự `queue` và xáo/nhãn đáp án `A–H` lúc làm bài bằng `deriveQuestionSeed(seed, index)` + `arrangeOptions`.
+  - Hiển thị bộ lọc `Tất cả` / `Sai` / `Chưa làm` kèm số lượng từng nhóm, đánh dấu rõ `Bạn chọn`, `Đáp án đúng` và phần `Giải thích`.
+  - Chịu lỗi an toàn khi câu hỏi gốc đã bị xoá khỏi bộ đề sau khi làm bài (vẫn giữ nguyên điểm và hiện thông báo câu đã bị xoá).
+  - Thêm chuỗi `resultPage` vào `src/lib/strings.ts` và test đầy đủ tại `src/features/exam/ResultPage.test.tsx`.
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (31 files / 162 passed) · build ✅ · pure core check ✅
+- Quyết định riêng / lệch so với Spec: với các attempt cũ không lưu sẵn `queue`, tái tạo hàng đợi từ `buildPracticeQueue` kết hợp thêm các `questionId` trong `attemptAnswers` nếu câu đó đã bị xoá khỏi bộ đề.
+- Còn tồn / cần reviewer xem: không có
+
+PHASE 6 XONG — CHỜ REVIEW
