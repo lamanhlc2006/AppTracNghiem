@@ -134,7 +134,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
 
 ### PHASE 1 — Parser lõi (chỉ logic thuần, chưa đọc file thật)
 
-- [ ] **T1.1 — Types import + helper dựng DocLine cho test**
+- [x] **T1.1 — Types import + helper dựng DocLine cho test**
   - Đọc Spec: 6.1
   - Làm:
     - `src/import/types.ts`: copy types Spec 6.1.

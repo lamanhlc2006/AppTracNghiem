@@ -8,7 +8,7 @@
 | Phase | Trạng thái | Review |
 |---|---|---|
 | 0 — Khởi tạo | Xong — chờ review | ĐẠT (02/12/2026) |
-| 1 — Parser lõi | Chưa bắt đầu | — |
+| 1 — Parser lõi | Đang làm | — |
 | 2 — Đọc DOCX | Chưa bắt đầu | — |
 | 3 — UI nhập tài liệu | Chưa bắt đầu | — |
 | 4 — Thư viện & bộ đề | Chưa bắt đầu | — |
@@ -124,3 +124,14 @@
 - Còn tồn / cần reviewer xem: nhờ reviewer kiểm tra thực tế bằng thao tác double-click `start-app.bat` trên Windows nếu cần.
 
 PHASE 0 XONG — CHỜ REVIEW
+
+### T1.1 — Types import + helper dựng DocLine cho test — DONE
+- Ngày: 02/12/2026 22:49
+- File thay đổi: src/import/types.ts, src/import/testing/docLines.ts, src/import/testing/docLines.test.ts
+- Đã làm:
+  - Định nghĩa `TextRun`, `DocLine`, `ParsedQuestion`, `ParseWarningCode`, `ParseResult` trong `src/import/types.ts` đúng Spec 6.1.
+  - Tạo `lines()` và `tableLines()` trong `src/import/testing/docLines.ts` hỗ trợ `**bold**`, `__underline__`, `[[red]]...[[/]]`, `[[hl]]...[[/]]` (kể cả lồng nhau) và toạ độ `inTable`.
+  - Viết 5 unit tests trong `src/import/testing/docLines.test.ts`.
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (10 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: không có
+- Còn tồn / cần reviewer xem: không có
