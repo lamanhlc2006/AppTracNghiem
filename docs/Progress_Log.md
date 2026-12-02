@@ -87,3 +87,15 @@
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (2 passed) · build ✅
 - Quyết định riêng / lệch so với Spec: không có
 - Còn tồn / cần reviewer xem: không có
+
+### T0.6 — Router + layout khung — DONE
+- Ngày: 02/12/2026 22:39
+- File thay đổi: package.json, package-lock.json, src/App.tsx, src/router.tsx, src/router.test.tsx, src/lib/strings.ts, src/components/AppLayout.tsx, src/components/NotFoundPage.tsx, src/features/*
+- Đã làm:
+  - Cài `react-router`, tạo `src/router.tsx` dùng `HashRouter` với toàn bộ các route theo Spec 9 và trang 404.
+  - Tạo các trang placeholder ở `src/features/<tên>/<Tên>Page.tsx`.
+  - Tạo `src/components/AppLayout.tsx` với thanh tiêu đề trên, thanh điều hướng dưới (mobile) và bên trái (desktop) cho 3 mục Thư viện · Thống kê · Cài đặt.
+  - Tạo `src/lib/strings.ts` chứa chuỗi giao diện tiếng Việt và `src/router.test.tsx` kiểm tra điều hướng hash + 404.
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (4 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: không có
+- Còn tồn / cần reviewer xem: không có

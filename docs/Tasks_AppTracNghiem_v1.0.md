@@ -111,7 +111,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Xong khi: một nút mẫu có class Tailwind hiển thị đúng; thêm class `dark` vào `<html>` bằng DevTools thì đổi màu.
   - Commit: `feat(ui): add tailwind and theme base (T0.5)`
 
-- [ ] **T0.6 — Router + layout khung**
+- [x] **T0.6 — Router + layout khung**
   - Đọc Spec: 9
   - Làm: `src/router.tsx` dùng **HashRouter**, tạo trang placeholder (chỉ có tiêu đề) cho mọi route trong bảng Spec 9, đặt ở `src/features/<tên>/<Tên>Page.tsx`. Layout: thanh trên (tên app) + điều hướng dưới trên mobile / bên trái trên desktop (Thư viện · Thống kê · Cài đặt). Trang 404 đơn giản. Tạo `src/lib/strings.ts`.
   - Xong khi: bấm điều hướng chuyển được giữa các trang; URL dạng `#/stats`.
