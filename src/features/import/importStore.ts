@@ -1,16 +1,19 @@
 import { create } from 'zustand';
-import type { DocLine, ParseOptions, ParseResult } from '../../import/types';
+import type { DocLine, DocxFlags, ParseOptions, ParseResult } from '../../import/types';
 
 export interface ImportSessionState {
   file: File | null;
   sourceType: 'docx' | 'pdf';
   lines: DocLine[];
+  /** Image/equation markers from the extractor, re-used on every re-parse. */
+  flags: DocxFlags;
   result: ParseResult | null;
   options: ParseOptions;
   setImported: (payload: {
     file: File;
     sourceType: 'docx' | 'pdf';
     lines: DocLine[];
+    flags: DocxFlags;
     result: ParseResult;
     options: ParseOptions;
   }) => void;
@@ -28,6 +31,7 @@ export const useImportStore = create<ImportSessionState>((set) => ({
   file: null,
   sourceType: 'docx',
   lines: [],
+  flags: {},
   result: null,
   options: DEFAULT_IMPORT_OPTIONS,
   setImported: (payload) =>
@@ -35,6 +39,7 @@ export const useImportStore = create<ImportSessionState>((set) => ({
       file: payload.file,
       sourceType: payload.sourceType,
       lines: payload.lines,
+      flags: payload.flags,
       result: payload.result,
       options: payload.options,
     }),
@@ -45,6 +50,7 @@ export const useImportStore = create<ImportSessionState>((set) => ({
       file: null,
       sourceType: 'docx',
       lines: [],
+      flags: {},
       result: null,
       options: DEFAULT_IMPORT_OPTIONS,
     }),

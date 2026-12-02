@@ -55,6 +55,7 @@ async function loadFixtureIntoStore(fileName: string) {
     file,
     sourceType: 'docx',
     lines: res.lines,
+    flags: res.flags,
     result: res.result,
     options: DEFAULT_IMPORT_OPTIONS,
   });
@@ -158,5 +159,25 @@ describe('ImportPreviewPage', () => {
       within(dialog).getByRole('button', { name: STRINGS.importPreview.reparseConfirmAction }),
     );
     expect(screen.queryByText(STRINGS.importPreview.excludedBadge)).not.toBeInTheDocument();
+  });
+
+  it('R-3.1: keeps image/equation warnings after "Phân tích lại"', async () => {
+    await loadFixtureIntoStore('d8-image.docx');
+    renderPreview();
+    const imageWarning = STRINGS.parseWarnings.HAS_IMAGE;
+    expect(screen.getAllByText(`• ${imageWarning}`).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: STRINGS.importPreview.reparseButton }));
+    expect(screen.getAllByText(`• ${imageWarning}`).length).toBeGreaterThan(0);
+  });
+
+  it('R-3.3: cannot save the deck while a question editor is open', async () => {
+    await loadFixtureIntoStore('d1-basic.docx');
+    renderPreview();
+    fireEvent.click(screen.getAllByRole('button', { name: STRINGS.importPreview.editButton })[0]!);
+    const saveDeck = screen.getByRole('button', { name: STRINGS.importPreview.saveDeckButton });
+    expect(saveDeck).toBeDisabled();
+    expect(screen.getByText(STRINGS.importPreview.finishEditingFirst)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: STRINGS.importPreview.cancelButton }));
+    expect(saveDeck).toBeEnabled();
   });
 });

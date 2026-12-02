@@ -83,6 +83,8 @@ export const STRINGS = {
       'Bạn đã chỉnh sửa hoặc loại bỏ câu hỏi. Phân tích lại sẽ làm mất các chỉnh sửa này.',
     reparseConfirmAction: 'Phân tích lại',
     noQuestionsToSave: 'Cần giữ lại ít nhất 1 câu hỏi để lưu bộ đề.',
+    finishEditingFirst: 'Bấm "Xong" hoặc "Huỷ" ở câu đang sửa trước khi lưu bộ đề.',
+    saveFailed: 'Không lưu được bộ đề. Bộ nhớ thiết bị có thể đã đầy — hãy thử lại.',
   },
   parseWarnings: {
     NO_CORRECT_ANSWER: 'Chưa xác định được đáp án đúng',

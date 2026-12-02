@@ -235,6 +235,7 @@ export function ImportPreviewPage() {
   const file = useImportStore((s) => s.file);
   const sourceType = useImportStore((s) => s.sourceType);
   const lines = useImportStore((s) => s.lines);
+  const flags = useImportStore((s) => s.flags);
   const result = useImportStore((s) => s.result);
   const storedOptions = useImportStore((s) => s.options);
   const setOptions = useImportStore((s) => s.setOptions);
@@ -253,6 +254,7 @@ export function ImportPreviewPage() {
     toNumberedMode(storedOptions.allowNumberedQuestions),
   );
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
   const [savedRedirecting, setSavedRedirecting] = useState(false);
 
   const liveStats = useMemo(() => {
@@ -298,7 +300,7 @@ export function ImportPreviewPage() {
       useFormatting,
       allowNumberedQuestions: fromNumberedMode(numberedMode),
     };
-    const nextResult = parseQuestions(lines, nextOptions);
+    const nextResult = parseQuestions(lines, { ...nextOptions, flags });
     setOptions(nextOptions);
     setResult(nextResult);
     setQuestions(nextResult.questions);
@@ -340,10 +342,11 @@ export function ImportPreviewPage() {
 
   const handleSaveDeck = async () => {
     const activeQuestions = questions.filter((_, idx) => !excludedIndexes.has(idx));
-    if (activeQuestions.length === 0 || saving) {
+    if (activeQuestions.length === 0 || saving || editingIndex !== null) {
       return;
     }
     setSaving(true);
+    setSaveError(false);
     try {
       const deckId = await createDeckFromParsed(
         deckName,
@@ -355,6 +358,8 @@ export function ImportPreviewPage() {
       setSavedRedirecting(true);
       reset();
       navigate(`/deck/${deckId}`, { replace: true });
+    } catch {
+      setSaveError(true);
     } finally {
       setSaving(false);
     }
@@ -373,7 +378,8 @@ export function ImportPreviewPage() {
           </Link>
           <button
             type="button"
-            disabled={liveStats.active === 0 || saving}
+            disabled={liveStats.active === 0 || saving || editingIndex !== null}
+            title={editingIndex !== null ? STRINGS.importPreview.finishEditingFirst : undefined}
             onClick={() => void handleSaveDeck()}
             className="inline-flex min-h-11 items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-blue-500 dark:hover:bg-blue-400"
           >
@@ -468,6 +474,18 @@ export function ImportPreviewPage() {
             ))}
           </ul>
         </div>
+      )}
+
+      {editingIndex !== null && (
+        <p role="status" className="text-sm text-amber-700 dark:text-amber-300">
+          {STRINGS.importPreview.finishEditingFirst}
+        </p>
+      )}
+
+      {saveError && (
+        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          {STRINGS.importPreview.saveFailed}
+        </p>
       )}
 
       {liveStats.active === 0 && (

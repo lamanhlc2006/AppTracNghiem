@@ -34,11 +34,11 @@ export function ImportPage() {
         return;
       }
 
-      const sourceType = file.name.toLowerCase().endsWith('.pdf') ? 'pdf' : 'docx';
       setImported({
         file,
-        sourceType,
+        sourceType: res.sourceType,
         lines: res.lines,
+        flags: res.flags,
         result: res.result,
         options: DEFAULT_IMPORT_OPTIONS,
       });

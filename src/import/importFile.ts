@@ -1,13 +1,21 @@
 import { extractDocx, NotDocxError } from './extractors/docx';
 import { parseQuestions } from './parser/parseQuestions';
-import type { DocLine, ImportErrorCode, ParseOptions, ParseResult } from './types';
+import type { DocLine, DocxFlags, ImportErrorCode, ParseOptions, ParseResult } from './types';
 
 export type { ImportErrorCode };
 
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
 
 export type ImportFileResult =
-  { ok: true; result: ParseResult; lines: DocLine[] } | { ok: false; code: ImportErrorCode };
+  | {
+      ok: true;
+      result: ParseResult;
+      lines: DocLine[];
+      /** Image/equation line markers — must be passed again when re-parsing `lines`. */
+      flags: DocxFlags;
+      sourceType: 'docx' | 'pdf';
+    }
+  | { ok: false; code: ImportErrorCode };
 
 type FileKind = 'zip' | 'ole' | 'pdf' | 'unknown';
 
@@ -74,7 +82,13 @@ export async function importFile(file: File, opts?: ParseOptions): Promise<Impor
     if (result.questions.length === 0) {
       return { ok: false, code: 'NO_QUESTIONS' };
     }
-    return { ok: true, result, lines: extracted.lines };
+    return {
+      ok: true,
+      result,
+      lines: extracted.lines,
+      flags: extracted.flags,
+      sourceType: 'docx',
+    };
   } catch (err) {
     // A ZIP that is not a Word file (.xlsx, .pptx, .zip...) is unsupported, not broken.
     if (err instanceof NotDocxError && ext !== 'docx') {
