@@ -157,3 +157,14 @@ PHASE 0 XONG — CHỜ REVIEW
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (24 passed) · build ✅
 - Quyết định riêng / lệch so với Spec: không có
 - Còn tồn / cần reviewer xem: không có
+
+### T1.4 — splitInlineOptions.ts — DONE
+- Ngày: 02/12/2026 22:53
+- File thay đổi: src/import/parser/splitInlineOptions.ts, src/import/parser/splitInlineOptions.test.ts
+- Đã làm:
+  - Tạo `splitInlineOptions(text, startLabel = 'A')` tách đáp án cùng dòng khi có ≥ 2 nhãn liên tiếp đúng thứ tự từ `startLabel`.
+  - Hỗ trợ dấu sao đầu (`*B.`) và cuối (`C. ... (*)`).
+  - Viết 5 unit tests trong `src/import/parser/splitInlineOptions.test.ts` (bao gồm P7, P8, case 1 nhãn `"A. Lincoln là ai?"`, case nhãn không liên tiếp).
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (29 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: xử lý luôn cả `STAR_SUFFIX` trong `splitInlineOptions` để trả `star: true` và text sạch cho đáp án cùng dòng.
+- Còn tồn / cần reviewer xem: không có

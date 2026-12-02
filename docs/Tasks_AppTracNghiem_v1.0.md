@@ -157,7 +157,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Xong khi: test pass.
   - Commit: `feat(parser): add regex patterns (T1.3)`
 
-- [ ] **T1.4 — splitInlineOptions.ts**
+- [x] **T1.4 — splitInlineOptions.ts**
   - Đọc Spec: 7.1 Dạng 3, 7.3
   - Làm: `splitInlineOptions(text: string): { before: string; options: { label: string; text: string; star: boolean }[] } | null` — chỉ tách khi có ≥ 2 nhãn **liên tiếp đúng thứ tự** bắt đầu từ nhãn được chỉ định (mặc định `A`). Thêm tham số `startLabel` để xử lý dòng thứ 2 bắt đầu từ `C`.
   - Xong khi: test P7, P8 + case "A. Lincoln là ai?" không bị tách (chỉ 1 nhãn).
