@@ -417,3 +417,13 @@ PHASE 4 XONG — CHỜ REVIEW
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (133 passed) · build ✅
 - Quyết định riêng / lệch so với Spec: bổ sung `deriveQuestionSeed` để mỗi câu trong phiên làm bài có PRNG độc lập và tái lập được khi xem lại bài.
 - Còn tồn / cần reviewer xem: không có
+
+### T5.3 — srs.ts (Leitner) — DONE
+- Ngày: 03/12/2026 00:08
+- File thay đổi: src/study/srs.ts, src/study/srs.test.ts
+- Đã làm:
+  - Tạo `nextReviewState` và `startOfLocalDay` trong `src/study/srs.ts` theo khoảng ôn Leitner Spec 8.4 (`0, 1, 3, 7, 16` ngày), `dueAt` tính theo đầu ngày địa phương (`00:00:00.000`).
+  - Viết 3 unit tests trong `src/study/srs.test.ts` (chuỗi đúng lên box 5 rồi giữ, sai về box 1, kiểm tra sát nửa đêm).
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (136 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: không có
+- Còn tồn / cần reviewer xem: không có

@@ -309,7 +309,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Làm: `createRng(seed: number)` (mulberry32), `shuffle<T>(arr, rng)`, `arrangeOptions(options, rng, enabled): { option: QuestionOption; displayLabel: string }[]` (giữ `lockPosition` tại chỗ). Test: cùng seed cùng kết quả; lock giữ vị trí; nhãn A,B,C... theo vị trí mới.
   - Commit: `feat(study): add seeded shuffle (T5.2)`
 
-- [ ] **T5.3 — srs.ts (Leitner)**
+- [x] **T5.3 — srs.ts (Leitner)**
   - Đọc Spec: 8.4
   - Làm: `nextReviewState(prev: ReviewState | undefined, ctx: { questionId; deckId }, isCorrect: boolean, now: number): ReviewState`. Test: chuỗi đúng lên tới box 5 rồi giữ; sai về box 1; dueAt theo đầu ngày địa phương; trường hợp gần nửa đêm.
   - Commit: `feat(study): add leitner scheduling (T5.3)`
