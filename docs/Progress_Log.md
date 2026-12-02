@@ -483,3 +483,16 @@ PHASE 5 XONG — CHỜ REVIEW
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (29 files / 157 passed) · build ✅ · pure core check ✅
 - Quyết định riêng / lệch so với Spec: tách modal cấu hình thành `ExamSetupDialog` riêng trong `src/features/exam/` để giữ `StudyModesPanel` gọn và dễ tái sử dụng.
 - Còn tồn / cần reviewer xem: màn làm bài thi timed & bảng điều hướng khi mở `#/study/:attemptId` với mode `exam` sẽ được triển khai ở T6.2.
+
+### T6.2 — Màn làm bài thi — DONE
+- Ngày: 03/12/2026 00:44
+- File thay đổi: src/db/repositories/attemptRepo.ts, src/db/repositories/attemptRepo.test.ts, src/features/exam/examTimer.ts, src/features/exam/ExamSessionView.tsx, src/features/exam/ExamSessionView.test.tsx, src/features/practice/StudyPage.tsx, src/lib/strings.ts
+- Đã làm:
+  - Tạo `ExamSessionView` (`src/features/exam/ExamSessionView.tsx`) và tích hợp vào `StudyPage` (`#/study/:attemptId`) khi `attempt.mode === 'exam'`: không hiện đúng/sai hay giải thích, cho phép chọn và đổi đáp án `single`/`multi`.
+  - Thêm bảng điều hướng câu (`Đã làm` / `Chưa làm` / `Đánh dấu xem lại`), nút đánh dấu xem lại (`⚑`), nút đánh dấu sao (`S`), điều hướng `Câu trước`/`Câu sau` và phím tắt `←/→`, `1–8`/`A–H`, `S`, `Esc`.
+  - Tạo `examTimer.ts` tính thời gian còn lại theo `startedAt + timeLimitSec * 1000 - Date.now()` đồng bộ khi đổi tab (`focus`/`visibilitychange`), tự nộp ngay khi hết giờ; xác nhận khi nộp tay còn câu chưa làm; dùng khoá đồng bộ `useRef` chống nộp 2 lần.
+  - Thêm `submitExamAttempt` vào `attemptRepo.ts` (transaction ghi `AttemptAnswer`, cập nhật `ReviewState` cho câu đã chọn, `lastStudiedAt`, idempotent nếu đã `finishedAt`).
+  - Bổ sung chuỗi `examPage` và test đơn vị/tích hợp (`ExamSessionView.test.tsx`, `attemptRepo.test.ts`) mô phỏng đổi tab 60s & hết giờ tự nộp.
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (30 files / 160 passed) · build ✅ · pure core check ✅
+- Quyết định riêng / lệch so với Spec: tách màn thi thử thành `ExamSessionView` được `StudyPage` render theo `attempt.mode === 'exam'` để giữ code rõ ràng trên cùng route `#/study/:attemptId`. Câu bỏ trống khi nộp không tạo `AttemptAnswer` để T6.3 phân biệt rõ `sai` và `chưa làm` và tránh làm sai lệch `ReviewState`.
+- Còn tồn / cần reviewer xem: màn hình kết quả đầy đủ (điểm /10, bộ lọc tất cả/sai/chưa làm, xem lại đáp án theo đúng thứ tự seed) sẽ làm ở T6.3.

@@ -15,6 +15,7 @@ import { STRINGS } from '../../lib/strings';
 import { isAnswerCorrect } from '../../study/scoring';
 import { buildPracticeQueue } from '../../study/session';
 import { arrangeOptions, createRng, deriveQuestionSeed } from '../../study/shuffle';
+import { ExamSessionView } from '../exam/ExamSessionView';
 import { isTypingTarget, parseOptionShortcutIndex } from './studyShortcuts';
 import { useStudySessionStore } from './studySessionStore';
 
@@ -305,7 +306,13 @@ export function StudyPage() {
   }, [bookmarking, currentQuestion]);
 
   useEffect(() => {
-    if (loading || !context || context.queue.length === 0 || exitOpen) {
+    if (
+      loading ||
+      !context ||
+      context.attempt.mode === 'exam' ||
+      context.queue.length === 0 ||
+      exitOpen
+    ) {
       return;
     }
 
@@ -428,6 +435,18 @@ export function StudyPage() {
           {STRINGS.studyPage.backToDeck}
         </Link>
       </div>
+    );
+  }
+
+  if (attempt.mode === 'exam') {
+    return (
+      <ExamSessionView
+        attempt={attempt}
+        deck={deck}
+        initialQuestionById={context.questionById}
+        queue={queue}
+        seed={context.seed}
+      />
     );
   }
 

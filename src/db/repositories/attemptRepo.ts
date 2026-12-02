@@ -134,6 +134,87 @@ export async function closeAbandonedAttempt(attemptId: ID, now = Date.now()): Pr
   await finishAttempt(attemptId, now);
 }
 
+export interface ExamAnswerEntry {
+  questionId: ID;
+  selectedOptionIds: ID[];
+  isCorrect: boolean;
+  timeMs: number;
+}
+
+export interface SubmitExamInput {
+  attemptId: ID;
+  entries: readonly ExamAnswerEntry[];
+  finishedAt?: number;
+}
+
+/**
+ * Grade and persist an exam attempt in a single transaction: records `AttemptAnswer`
+ * and updates Leitner `ReviewState` for every answered question, updates `deck.lastStudiedAt`,
+ * and marks `attempt.finishedAt` idempotently.
+ */
+export async function submitExamAttempt(input: SubmitExamInput): Promise<Attempt | undefined> {
+  const finishedAt = input.finishedAt ?? Date.now();
+  return db.transaction(
+    'rw',
+    [db.attempts, db.attemptAnswers, db.reviewStates, db.decks],
+    async () => {
+      const attempt = await db.attempts.get(input.attemptId);
+      if (!attempt) {
+        return undefined;
+      }
+      if (attempt.finishedAt !== undefined) {
+        return attempt;
+      }
+
+      let correct = 0;
+      for (const entry of input.entries) {
+        if (entry.selectedOptionIds.length === 0) {
+          continue;
+        }
+        const answer: AttemptAnswer = {
+          id: newId(),
+          attemptId: attempt.id,
+          questionId: entry.questionId,
+          deckId: attempt.deckId,
+          selectedOptionIds: [...entry.selectedOptionIds],
+          isCorrect: entry.isCorrect,
+          answeredAt: finishedAt,
+          timeMs: Math.max(0, Math.round(entry.timeMs)),
+        };
+        await db.attemptAnswers.add(answer);
+
+        const prevReview = await db.reviewStates.get(entry.questionId);
+        const nextReview = nextReviewState(
+          prevReview,
+          { questionId: entry.questionId, deckId: attempt.deckId },
+          entry.isCorrect,
+          finishedAt,
+        );
+        await db.reviewStates.put(nextReview);
+
+        if (entry.isCorrect) {
+          correct += 1;
+        }
+      }
+
+      const durationSec = Math.max(0, Math.round((finishedAt - attempt.startedAt) / 1000));
+      await db.attempts.update(attempt.id, {
+        finishedAt,
+        durationSec,
+        correct,
+      });
+      await db.decks.update(attempt.deckId, { lastStudiedAt: finishedAt });
+
+      return {
+        ...attempt,
+        finishedAt,
+        durationSec,
+        correct,
+      };
+    },
+  );
+}
+
 /** Finalize an attempt by setting `finishedAt`, `durationSec`, and verified `correct` count. */
 export async function finishAttempt(
   attemptId: ID,

@@ -343,7 +343,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Làm: modal từ trang deck: số câu (mặc định `exam.defaultCount`, tối đa = số câu hợp lệ), thời gian phút (0 = không giới hạn), xáo câu/xáo đáp án. Tạo attempt mode `exam` với queue ngẫu nhiên N câu.
   - Commit: `feat(exam): add exam setup dialog (T6.1)`
 
-- [ ] **T6.2 — Màn làm bài thi**
+- [x] **T6.2 — Màn làm bài thi**
   - Đọc Spec: 8.3 (dòng Thi thử)
   - Làm: không hiện đúng/sai. Lưu lựa chọn từng câu (cho phép đổi). Bảng điều hướng (đã làm / chưa làm / đánh dấu xem lại). Đồng hồ tính bằng `startedAt + timeLimit - Date.now()` (không đếm tick). Hết giờ → tự nộp. Nộp khi còn câu chưa làm → xác nhận. Nộp → chấm và ghi AttemptAnswer + ReviewState.
   - Xong khi: đổi tab 1 phút quay lại đồng hồ vẫn đúng.

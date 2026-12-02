@@ -10,6 +10,7 @@ import {
   getUnfinishedPracticeAttempt,
   recordAnswer,
   startAttempt,
+  submitExamAttempt,
   updateAttemptCursor,
 } from './attemptRepo';
 import { createDeckFromParsed, getDeck } from './deckRepo';
@@ -175,5 +176,113 @@ describe('attemptRepo', () => {
     await closeAbandonedAttempt(attempt.id);
     expect(await getAttempt(attempt.id)).toBeUndefined();
     expect(await getUnfinishedPracticeAttempt(deckId)).toBeUndefined();
+  });
+
+  it('submitExamAttempt records answered questions once, skips unanswered, updates ReviewState, and is idempotent', async () => {
+    const sample: ParsedQuestion[] = [
+      {
+        sourceNumber: 1,
+        text: 'E1',
+        options: [
+          { label: 'A', text: '1', lockPosition: false },
+          { label: 'B', text: '2', lockPosition: false },
+        ],
+        correctLabels: ['A'],
+        type: 'single',
+        warnings: [],
+        lineRange: [0, 3],
+      },
+      {
+        sourceNumber: 2,
+        text: 'E2',
+        options: [
+          { label: 'A', text: '1', lockPosition: false },
+          { label: 'B', text: '2', lockPosition: false },
+        ],
+        correctLabels: ['B'],
+        type: 'single',
+        warnings: [],
+        lineRange: [4, 7],
+      },
+      {
+        sourceNumber: 3,
+        text: 'E3',
+        options: [
+          { label: 'A', text: '1', lockPosition: false },
+          { label: 'B', text: '2', lockPosition: false },
+        ],
+        correctLabels: ['A'],
+        type: 'single',
+        warnings: [],
+        lineRange: [8, 11],
+      },
+    ];
+
+    const deckId = await createDeckFromParsed('Thi', 'docx', undefined, sample);
+    const questions = await getQuestionsByDeck(deckId);
+    const q1 = questions[0]!;
+    const q2 = questions[1]!;
+    const q3 = questions[2]!;
+
+    const startedAt = 1_700_000_000_000;
+    const attempt = await startAttempt({
+      deckId,
+      mode: 'exam',
+      total: 3,
+      queue: [q1.id, q2.id, q3.id],
+      cursor: 0,
+      seed: 99,
+      startedAt,
+      settings: { shuffleQuestions: false, shuffleOptions: false, count: 3, timeLimitSec: 600 },
+    });
+
+    const first = await submitExamAttempt({
+      attemptId: attempt.id,
+      finishedAt: startedAt + 45_000,
+      entries: [
+        {
+          questionId: q1.id,
+          selectedOptionIds: q1.correctOptionIds,
+          isCorrect: true,
+          timeMs: 12000,
+        },
+        {
+          questionId: q2.id,
+          selectedOptionIds: [q2.options[0]!.id],
+          isCorrect: false,
+          timeMs: 15000,
+        },
+        { questionId: q3.id, selectedOptionIds: [], isCorrect: false, timeMs: 0 },
+      ],
+    });
+
+    expect(first).toMatchObject({
+      correct: 1,
+      total: 3,
+      durationSec: 45,
+      finishedAt: startedAt + 45_000,
+    });
+
+    // Idempotent second call must not add duplicate AttemptAnswers or advance Leitner box again
+    const second = await submitExamAttempt({
+      attemptId: attempt.id,
+      finishedAt: startedAt + 60_000,
+      entries: [
+        {
+          questionId: q1.id,
+          selectedOptionIds: q1.correctOptionIds,
+          isCorrect: true,
+          timeMs: 12000,
+        },
+      ],
+    });
+    expect(second?.finishedAt).toBe(startedAt + 45_000);
+
+    const answers = await getAttemptAnswers(attempt.id);
+    expect(answers).toHaveLength(2);
+    expect((await db.reviewStates.get(q1.id))?.box).toBe(2);
+    expect((await db.reviewStates.get(q1.id))?.timesSeen).toBe(1);
+    expect((await db.reviewStates.get(q2.id))?.box).toBe(1);
+    expect(await db.reviewStates.get(q3.id)).toBeUndefined();
   });
 });
