@@ -99,3 +99,15 @@
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (4 passed) · build ✅
 - Quyết định riêng / lệch so với Spec: không có
 - Còn tồn / cần reviewer xem: không có
+
+### T0.7 — Dexie schema + types — DONE
+- Ngày: 02/12/2026 22:40
+- File thay đổi: package.json, package-lock.json, src/db/types.ts, src/db/db.ts, src/db/db.test.ts, src/lib/id.ts
+- Đã làm:
+  - Cài `dexie` và `dexie-react-hooks`.
+  - Tạo `src/db/types.ts` đúng các interface ở Spec 5.1.
+  - Tạo `src/db/db.ts` với `AppDatabase` (`version(1)` theo Spec 5.2) và `src/lib/id.ts` (`newId()` dùng `crypto.randomUUID()`).
+  - Thêm `src/db/db.test.ts` dùng `fake-indexeddb/auto` để kiểm tra mở DB, thêm và đọc lại một deck.
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (5 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: không có
+- Còn tồn / cần reviewer xem: không có

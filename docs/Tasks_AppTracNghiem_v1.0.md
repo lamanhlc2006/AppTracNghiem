@@ -117,7 +117,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Xong khi: bấm điều hướng chuyển được giữa các trang; URL dạng `#/stats`.
   - Commit: `feat(ui): add router and app layout (T0.6)`
 
-- [ ] **T0.7 — Dexie schema + types**
+- [x] **T0.7 — Dexie schema + types**
   - Đọc Spec: 5.1, 5.2, 5.3
   - Làm: cài `dexie`, `dexie-react-hooks`. Tạo `src/db/types.ts` (copy nguyên types Spec 5.1), `src/db/db.ts` (schema Spec 5.2), `src/lib/id.ts` (`newId()` dùng `crypto.randomUUID()`). Test (dùng `fake-indexeddb/auto`): mở DB, thêm và đọc lại 1 deck.
   - Xong khi: test pass.
