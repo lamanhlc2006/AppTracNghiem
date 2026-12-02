@@ -146,3 +146,14 @@ PHASE 0 XONG — CHỜ REVIEW
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (14 passed) · build ✅
 - Quyết định riêng / lệch so với Spec: không có
 - Còn tồn / cần reviewer xem: không có
+
+### T1.3 — patterns.ts — DONE
+- Ngày: 02/12/2026 22:52
+- File thay đổi: src/import/parser/patterns.ts, src/import/parser/patterns.test.ts
+- Đã làm:
+  - Tạo `src/import/parser/patterns.ts` chứa 10 biểu thức regex theo Spec 7.2 kèm comment ví dụ.
+  - Bỏ dấu escape thừa `\-` ở cuối character class trong `ANSWER_LINE` và `EXPLANATION_LINE` để đạt chuẩn ESLint `no-useless-escape`.
+  - Viết 10 unit tests trong `src/import/parser/patterns.test.ts` (mỗi regex ≥ 3 case khớp + ≥ 2 case không khớp; dùng `matchAll` cho regex có flag `g`).
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (24 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: không có
+- Còn tồn / cần reviewer xem: không có

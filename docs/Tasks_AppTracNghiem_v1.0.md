@@ -151,7 +151,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Xong khi: test P20 + test bỏ dòng rỗng giữ index.
   - Commit: `feat(parser): add text normalization (T1.2)`
 
-- [ ] **T1.3 — patterns.ts**
+- [x] **T1.3 — patterns.ts**
   - Đọc Spec: 7.2
   - Làm: copy toàn bộ regex Spec 7.2, mỗi regex có comment ví dụ. Test: mỗi regex ≥ 3 trường hợp khớp + 2 trường hợp không khớp. Lưu ý regex có flag `g` (`INLINE_OPTION`, `ANSWER_KEY_PAIR`) phải reset `lastIndex` hoặc dùng `matchAll`.
   - Xong khi: test pass.
