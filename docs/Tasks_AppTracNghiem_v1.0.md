@@ -304,7 +304,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Làm: `isAnswerCorrect(q: Pick<Question,'correctOptionIds'>, selected: ID[]): boolean`. Test: single đúng/sai, multi đủ/thiếu/thừa, rỗng.
   - Commit: `feat(study): add answer scoring (T5.1)`
 
-- [ ] **T5.2 — shuffle.ts**
+- [x] **T5.2 — shuffle.ts**
   - Đọc Spec: 8.2
   - Làm: `createRng(seed: number)` (mulberry32), `shuffle<T>(arr, rng)`, `arrangeOptions(options, rng, enabled): { option: QuestionOption; displayLabel: string }[]` (giữ `lockPosition` tại chỗ). Test: cùng seed cùng kết quả; lock giữ vị trí; nhãn A,B,C... theo vị trí mới.
   - Commit: `feat(study): add seeded shuffle (T5.2)`

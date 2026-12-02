@@ -407,3 +407,13 @@ PHASE 4 XONG — CHỜ REVIEW
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (130 passed) · build ✅
 - Quyết định riêng / lệch so với Spec: không có
 - Còn tồn / cần reviewer xem: không có
+
+### T5.2 — shuffle.ts — DONE
+- Ngày: 03/12/2026 00:07
+- File thay đổi: src/study/shuffle.ts, src/study/shuffle.test.ts
+- Đã làm:
+  - Tạo `createRng(seed)` (mulberry32), `deriveQuestionSeed`, `shuffle` (Fisher–Yates thuần không sửa mảng gốc) và `arrangeOptions` giữ nguyên vị trí đáp án có `lockPosition` và đánh lại nhãn `A, B, C...` theo vị trí mới.
+  - Viết 3 unit tests trong `src/study/shuffle.test.ts`.
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (133 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: bổ sung `deriveQuestionSeed` để mỗi câu trong phiên làm bài có PRNG độc lập và tái lập được khi xem lại bài.
+- Còn tồn / cần reviewer xem: không có
