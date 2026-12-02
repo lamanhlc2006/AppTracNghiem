@@ -157,3 +157,29 @@ Test hồi quy R-5.1 trong `StudyPage.test.tsx`; test phím tắt cập nhật s
 - Phase 6 (thi thử) sẽ dùng lại `StudyPage`/`attemptRepo`: nhớ dùng cùng kiểu khoá `useRef` khi nộp bài để không nộp 2 lần.
 
 **→ Được phép bắt đầu Phase 6 (T6.1).**
+
+## Review Phase 6 — 03/12/2026
+- Kết quả: **ĐẠT** (reviewer đã tự sửa 2 lỗi bên dưới)
+- Đã kiểm tra:
+  - 3 commit T6.1–T6.3: đúng 1 task/commit, có mã task, không nhắc tới AI.
+  - `npm ci` → lint ✅ · typecheck ✅ · test ✅ (162/162) · build ✅.
+  - Hộp thoại cấu hình: kiểm tra số câu (1..tối đa), thời gian (số nguyên ≥ 0), lấy mặc định từ Settings ✅.
+  - Màn thi: không hiện đúng/sai, đổi đáp án được, bảng điều hướng (đã làm / chưa làm / xem lại), phím ←/→ ✅.
+  - Đồng hồ tính theo `startedAt + timeLimit - Date.now()`, đồng bộ lại khi quay về tab, hết giờ tự nộp với `finishedAt = deadline` ✅.
+  - Khoá `useRef` chống nộp 2 lần (đã làm theo nhắc nhở Phase 5) ✅.
+  - `submitExamAttempt`: ghi AttemptAnswer + Leitner + `finishedAt` trong 1 transaction, nộp lại không ghi trùng ✅.
+  - Trang kết quả: điểm /10, %, thời gian, lọc tất cả / sai / chưa làm, nhãn đáp án đúng như lúc làm (dùng seed), câu bị xoá không làm vỡ trang ✅.
+  - **Chạy app thật**: thi 2 câu, tải lại trang giữa chừng, nộp, xem lại ✅ (sau khi sửa).
+
+### Cần sửa (reviewer đã sửa ở 081deae)
+- [x] R-6.1 — **Lựa chọn khi thi chỉ nằm trong state React**: tải lại trang (F5), hoặc Android tắt app khi chạy nền, là mất hết bài làm. Attempt thì bị bỏ lại ở trạng thái chưa xong mãi mãi (thoát bài thi cũng vậy), làm bẩn dữ liệu cho thống kê Phase 8. → Thêm `Attempt.examDraft` (lựa chọn + cờ xem lại) cùng `cursor`, lưu qua `saveExamDraft` mỗi khi thay đổi và khôi phục khi mở lại. Nộp bài thì xoá bản nháp. Thoát (đã xác nhận) thì xoá attempt qua `discardUnfinishedAttempt`. Trường mới không đánh index nên không cần nâng version DB — đã sửa ở 081deae
+- [x] R-6.2 — Bỏ "Xáo câu hỏi" thì `buildExamQueue` luôn lấy **N câu đầu tiên** của bộ đề, trái Spec 8.3 ("N câu ngẫu nhiên"): đề 200 câu thi 40 câu thì lần nào cũng là câu 1–40. → Luôn chọn ngẫu nhiên N câu theo seed; tắt xáo chỉ có nghĩa là giữ thứ tự gốc của bộ đề — đã sửa ở 081deae
+
+Test hồi quy: `session.test.ts` (R-6.2), `ExamSessionView.test.tsx` (khôi phục sau tải lại, thoát thì xoá attempt). Tổng test: 165/165.
+
+### Ghi chú cho các phase sau
+- Câu bỏ trống khi thi **không** ghi AttemptAnswer/ReviewState (trang kết quả coi là "chưa làm"). Phase 7 (Ôn câu sai) chỉ dựa vào câu đã trả lời sai.
+- Phase 8 (lịch sử thi): chỉ lấy attempt có `finishedAt`.
+- Phase 11 (Android): mở lại app sau khi bị hệ điều hành tắt thì về trang chủ. Bài thi dở vẫn nằm trong DB nhưng chưa có lối vào. Khi làm nút Back/khôi phục, cân nhắc thêm "Tiếp tục bài thi" ở trang bộ đề (giống Luyện tập).
+
+**→ Được phép bắt đầu Phase 7 (T7.1).**
