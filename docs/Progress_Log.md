@@ -190,3 +190,14 @@ PHASE 0 XONG — CHỜ REVIEW
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (39 passed) · build ✅
 - Quyết định riêng / lệch so với Spec: không có
 - Còn tồn / cần reviewer xem: không có
+
+### T1.7 — Câu đánh số không có chữ "Câu" — DONE
+- Ngày: 02/12/2026 22:57
+- File thay đổi: src/import/parser/parseQuestions.ts, src/import/parser/parseQuestions.test.ts
+- Đã làm:
+  - Hỗ trợ `NUMBERED_START` với tuỳ chọn `allowNumberedQuestions` (`'auto' | true | false`), chỉ kích hoạt ở trạng thái hợp lệ để không tách nhầm danh sách đánh số bên trong thân câu hỏi.
+  - Phát sinh cảnh báo cấp tài liệu `NUMBER_SEQUENCE_GAP` khi số thứ tự câu hỏi bị nhảy cóc.
+  - Bổ sung 3 unit tests cho case P13, P14, P22 (bao gồm cả tuỳ chọn `true` và `false`).
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (42 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: không có
+- Còn tồn / cần reviewer xem: không có

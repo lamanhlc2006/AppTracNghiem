@@ -197,4 +197,73 @@ D. Tất cả các đáp án trên
       true,
     ]);
   });
+
+  it('P13: keeps numbered items inside question text instead of splitting into new questions', () => {
+    const input = lines(`Câu 1: Các nhận định sau đúng hay sai?
+1. ý thứ nhất
+2. ý thứ hai
+A. Cả 1 và 2 đúng
+B. Chỉ 1 đúng
+C. Chỉ 2 đúng
+D. Cả hai sai
+Đáp án: A`);
+
+    const result = parseQuestions(input);
+    expect(result.questions).toHaveLength(1);
+    expect(result.questions[0]?.text).toBe(
+      'Các nhận định sau đúng hay sai?\n1. ý thứ nhất\n2. ý thứ hai',
+    );
+    expect(result.questions[0]?.options).toHaveLength(4);
+  });
+
+  it('P14: detects consecutive numbered questions without "Câu" prefix', () => {
+    const input = lines(`1. Thủ đô của Việt Nam là?
+A. Hà Nội
+B. Huế
+Đáp án: A
+2. 2 + 2 = ?
+A. 3
+B. 4
+Đáp án: B`);
+
+    const result = parseQuestions(input);
+    expect(result.questions).toHaveLength(2);
+    expect(result.questions[0]?.sourceNumber).toBe(1);
+    expect(result.questions[1]?.sourceNumber).toBe(2);
+
+    const disabled = parseQuestions(input, { allowNumberedQuestions: false });
+    expect(disabled.questions).toHaveLength(0);
+
+    const gapped = lines(`1. Câu một?
+A. 1
+B. 2
+3. Câu ba?
+A. 3
+B. 4`);
+    const forced = parseQuestions(gapped, { allowNumberedQuestions: true });
+    expect(forced.questions).toHaveLength(2);
+    expect(forced.warnings.map((w) => w.code)).toContain('NUMBER_SEQUENCE_GAP');
+  });
+
+  it('P22: emits NUMBER_SEQUENCE_GAP document warning when question numbers skip', () => {
+    const input = lines(`Câu 1: A?
+A. 1
+B. 2
+Đáp án: A
+Câu 2: B?
+A. 1
+B. 2
+Đáp án: A
+Câu 4: D?
+A. 1
+B. 2
+Đáp án: B`);
+
+    const result = parseQuestions(input);
+    expect(result.questions).toHaveLength(3);
+    expect(result.warnings).toHaveLength(1);
+    expect(result.warnings[0]).toMatchObject({
+      code: 'NUMBER_SEQUENCE_GAP',
+    });
+  });
 });

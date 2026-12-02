@@ -10,6 +10,7 @@ import {
   ANSWER_LINE,
   EXPLANATION_LINE,
   LOCK_POSITION,
+  NUMBERED_START,
   OPTION_START,
   QUESTION_START,
   STAR_SUFFIX,
@@ -126,11 +127,33 @@ function finalizeDraft(draft: QuestionDraft): ParsedQuestion {
 /** Parse normalized document lines into structured multiple-choice questions. */
 export function parseQuestions(rawLines: DocLine[], opts?: ParseOptions): ParseResult {
   const maxOptions = Math.min(Math.max(opts?.maxOptions ?? 8, 2), LABELS.length);
+  const allowNumbered = opts?.allowNumberedQuestions ?? 'auto';
   const lines = normalizeLines(rawLines);
 
   const drafts: QuestionDraft[] = [];
+  const docWarnings: ParseResult['warnings'] = [];
   let current: QuestionDraft | null = null;
   let state: State = 'SEEK_QUESTION';
+
+  const canStartNumbered = (num: number): boolean => {
+    if (allowNumbered === false) {
+      return false;
+    }
+    const validState =
+      state === 'SEEK_QUESTION' ||
+      state === 'AFTER_OPTIONS' ||
+      (state === 'IN_OPTIONS' && current !== null && current.options.length >= 2);
+    if (!validState) {
+      return false;
+    }
+    if (allowNumbered === true) {
+      return true;
+    }
+    // 'auto' heuristic: first question or sequential increment
+    return (
+      current === null || (current.sourceNumber !== undefined && num === current.sourceNumber + 1)
+    );
+  };
 
   const applyInlineSplit = (draft: QuestionDraft, lineText: string, lineIndex: number): boolean => {
     const startLabel = LABELS[draft.options.length];
@@ -166,12 +189,23 @@ export function parseQuestions(rawLines: DocLine[], opts?: ParseOptions): ParseR
 
   for (const line of lines) {
     const qMatch = QUESTION_START.exec(line.text);
-    if (qMatch) {
+    const numMatch = !qMatch ? NUMBERED_START.exec(line.text) : null;
+    const matchedNumbered = numMatch && canStartNumbered(Number(numMatch[1])) ? numMatch : null;
+    const headerMatch = qMatch ?? matchedNumbered;
+
+    if (headerMatch) {
+      const sourceNumber = Number(headerMatch[1]);
+      if (current?.sourceNumber !== undefined && sourceNumber > current.sourceNumber + 1) {
+        docWarnings.push({
+          code: 'NUMBER_SEQUENCE_GAP',
+          message: `Nhảy số thứ tự câu hỏi từ ${current.sourceNumber} lên ${sourceNumber}`,
+          lineIndex: line.index,
+        });
+      }
       if (current) {
         drafts.push(current);
       }
-      const sourceNumber = Number(qMatch[1]);
-      const rest = (qMatch[2] ?? '').trim();
+      const rest = (headerMatch[2] ?? '').trim();
       current = {
         sourceNumber,
         text: '',
@@ -305,7 +339,7 @@ export function parseQuestions(rawLines: DocLine[], opts?: ParseOptions): ParseR
 
   return {
     questions,
-    warnings: [],
+    warnings: docWarnings,
     stats: {
       lines: rawLines.length,
       questions: questions.length,

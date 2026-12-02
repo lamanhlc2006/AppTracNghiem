@@ -175,7 +175,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Xong khi: test P2, P3, P19.
   - Commit: `feat(parser): support star markers and locked options (T1.6)`
 
-- [ ] **T1.7 — Câu đánh số không có chữ "Câu"**
+- [x] **T1.7 — Câu đánh số không có chữ "Câu"**
   - Đọc Spec: 7.3 (điều kiện `NUMBERED_START`), 7.5
   - Làm: heuristic + option `allowNumberedQuestions` (`'auto' | true | false`). Cảnh báo `NUMBER_SEQUENCE_GAP`.
   - Xong khi: test P13, P14, P22.
