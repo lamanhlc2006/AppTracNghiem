@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { getDeck } from '../../db/repositories/deckRepo';
-import { getQuestion, updateQuestion } from '../../db/repositories/questionRepo';
+import { getQuestionsByDeck, updateQuestion } from '../../db/repositories/questionRepo';
 import { STRINGS } from '../../lib/strings';
 import { QuestionForm, type QuestionFormSubmitData } from './QuestionForm';
 
@@ -12,10 +12,12 @@ export function QuestionEditPage() {
 
   const data = useLiveQuery(async () => {
     if (!id || !qid) {
-      return { deck: undefined, question: undefined };
+      return { deck: undefined, question: undefined, position: 0 };
     }
-    const [deck, question] = await Promise.all([getDeck(id), getQuestion(qid)]);
-    return { deck, question };
+    const [deck, questions] = await Promise.all([getDeck(id), getQuestionsByDeck(id)]);
+    // Only accept a question that belongs to this deck; show its position (1..n), not `order`.
+    const index = questions.findIndex((q) => q.id === qid);
+    return { deck, question: questions[index], position: index + 1 };
   }, [id, qid]);
 
   const [submitting, setSubmitting] = useState(false);
@@ -74,7 +76,7 @@ export function QuestionEditPage() {
           <h2 className="text-xl font-semibold">{STRINGS.pages.questionEdit}</h2>
           {deck && (
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              {deck.name} · {STRINGS.importPreview.questionPrefix} {question.order}
+              {deck.name} · {STRINGS.importPreview.questionPrefix} {data.position}
             </p>
           )}
         </div>

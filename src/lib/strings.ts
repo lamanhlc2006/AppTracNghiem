@@ -147,6 +147,8 @@ export const STRINGS = {
     deleteQuestionConfirmTitle: 'Xoá câu hỏi?',
     deleteQuestionConfirmMessage: 'Câu hỏi này sẽ bị xoá khỏi bộ đề.',
     deleteQuestionConfirmAction: 'Xoá',
+    deleteDeckFailed: 'Không xoá được bộ đề. Hãy thử lại.',
+    addQuestionFailed: 'Không thêm được câu hỏi. Hãy thử lại.',
   },
   questionEdit: {
     notFound: 'Không tìm thấy câu hỏi này.',
@@ -154,5 +156,8 @@ export const STRINGS = {
     saveButton: 'Lưu câu hỏi',
     savingButton: 'Đang lưu...',
     saveFailed: 'Không lưu được câu hỏi. Hãy thử lại.',
+  },
+  questionForm: {
+    emptyTextError: 'Nội dung câu hỏi không được để trống.',
   },
 } as const;

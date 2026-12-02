@@ -42,6 +42,7 @@ export function DeckDetailPage() {
   const [confirmDeleteDeck, setConfirmDeleteDeck] = useState(false);
   const [deletingDeckRedirect, setDeletingDeckRedirect] = useState(false);
   const [questionToDelete, setQuestionToDelete] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const counts = useMemo(() => {
     const questions = data?.questions ?? [];
@@ -52,6 +53,14 @@ export function DeckDetailPage() {
       if (q.needsReview === 1) needsReview += 1;
     }
     return { all: questions.length, bookmarked, needsReview };
+  }, [data?.questions]);
+
+  // Display number = position in the deck (1..n), so deleting a question leaves no gap.
+  // `order` keeps the original document order and is only used for sorting.
+  const positionById = useMemo(() => {
+    const map = new Map<string, number>();
+    (data?.questions ?? []).forEach((q, idx) => map.set(q.id, idx + 1));
+    return map;
   }, [data?.questions]);
 
   const filteredQuestions = useMemo(() => {
@@ -121,14 +130,21 @@ export function DeckDetailPage() {
 
   const handleDeleteDeck = async () => {
     setConfirmDeleteDeck(false);
+    setActionError(null);
     setDeletingDeckRedirect(true);
-    await deleteDeck(deck.id);
-    navigate('/', { replace: true });
+    try {
+      await deleteDeck(deck.id);
+      navigate('/', { replace: true });
+    } catch {
+      setDeletingDeckRedirect(false);
+      setActionError(STRINGS.deckDetail.deleteDeckFailed);
+    }
   };
 
   const handleAddQuestion = async (form: QuestionFormSubmitData) => {
     if (addingQuestion) return;
     setAddingQuestion(true);
+    setActionError(null);
     try {
       await addQuestion(deck.id, {
         text: form.text,
@@ -140,6 +156,8 @@ export function DeckDetailPage() {
         explanation: form.explanation,
       });
       setShowAddForm(false);
+    } catch {
+      setActionError(STRINGS.deckDetail.addQuestionFailed);
     } finally {
       setAddingQuestion(false);
     }
@@ -208,6 +226,12 @@ export function DeckDetailPage() {
           </Link>
         </div>
       </div>
+
+      {actionError && (
+        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          {actionError}
+        </p>
+      )}
 
       <section className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-4 text-sm dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-wrap gap-x-6 gap-y-1 text-slate-700 dark:text-slate-300">
@@ -342,7 +366,7 @@ export function DeckDetailPage() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">
-                        {STRINGS.importPreview.questionPrefix} {q.order}
+                        {STRINGS.importPreview.questionPrefix} {positionById.get(q.id)}
                       </span>
                       {q.type === 'multi' && (
                         <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-800 dark:bg-blue-950 dark:text-blue-200">

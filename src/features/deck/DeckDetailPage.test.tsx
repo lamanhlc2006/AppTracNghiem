@@ -203,4 +203,50 @@ describe('DeckDetailPage', () => {
       expect(screen.getByText('Home')).toBeInTheDocument();
     });
   });
+
+  it('R-4.1: numbers questions 1..n with no gap after a deletion', async () => {
+    const make = (n: number): ParsedQuestion => ({
+      sourceNumber: n,
+      text: `Câu số ${n}?`,
+      options: [
+        { label: 'A', text: 'Đúng', lockPosition: false },
+        { label: 'B', text: 'Sai', lockPosition: false },
+      ],
+      correctLabels: ['A'],
+      type: 'single',
+      warnings: [],
+      lineRange: [n, n],
+    });
+    const deckId = await createDeckFromParsed('Đề', 'docx', 'de.docx', [make(1), make(2), make(3)]);
+    renderDeckDetail(deckId);
+    await screen.findByText('Câu số 2?');
+
+    fireEvent.click(
+      screen.getAllByRole('button', { name: STRINGS.deckDetail.deleteQuestionButton })[1]!,
+    );
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: STRINGS.deckDetail.deleteQuestionConfirmAction }),
+    );
+    await waitFor(() => expect(screen.queryByText('Câu số 2?')).not.toBeInTheDocument());
+
+    const prefix = STRINGS.importPreview.questionPrefix;
+    expect(screen.getByText(`${prefix} 1`)).toBeInTheDocument();
+    expect(screen.getByText(`${prefix} 2`)).toBeInTheDocument();
+    expect(screen.queryByText(`${prefix} 3`)).not.toBeInTheDocument();
+  });
+
+  it('R-4.2: refuses to add a question with empty text', async () => {
+    const deckId = await createDeckFromParsed('Đề', 'docx', 'de.docx', []);
+    renderDeckDetail(deckId);
+    fireEvent.click(
+      await screen.findByRole('button', { name: STRINGS.deckDetail.addQuestionButton }),
+    );
+    const optionInputs = screen.getAllByPlaceholderText(STRINGS.importPreview.optionPlaceholder);
+    fireEvent.change(optionInputs[0]!, { target: { value: 'x' } });
+    fireEvent.change(optionInputs[1]!, { target: { value: 'y' } });
+    fireEvent.click(screen.getByRole('button', { name: STRINGS.questionEdit.saveButton }));
+    expect(await screen.findByText(STRINGS.questionForm.emptyTextError)).toBeInTheDocument();
+    expect(await db.questions.where('deckId').equals(deckId).count()).toBe(0);
+  });
 });

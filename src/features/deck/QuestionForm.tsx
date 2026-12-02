@@ -49,6 +49,7 @@ export function QuestionForm({
 }: QuestionFormProps) {
   const [text, setText] = useState(initialValue.text);
   const [explanation, setExplanation] = useState(initialValue.explanation ?? '');
+  const [textError, setTextError] = useState(false);
   const [nextKey, setNextKey] = useState(initialValue.options.length + 1);
   const [rows, setRows] = useState<EditableOptionRow[]>(() =>
     initialValue.options.map((opt, idx) => ({
@@ -70,6 +71,13 @@ export function QuestionForm({
   };
 
   const handleSave = () => {
+    if (!text.trim()) {
+      // A question without text cannot be studied; stop here instead of saving it.
+      setTextError(true);
+      return;
+    }
+    setTextError(false);
+
     const cleanRows = rows
       .map((r) => ({ ...r, text: r.text.trim() }))
       .filter((r) => r.text.length > 0)
@@ -191,6 +199,12 @@ export function QuestionForm({
           className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
         />
       </label>
+
+      {textError && (
+        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          {STRINGS.questionForm.emptyTextError}
+        </p>
+      )}
 
       <div className="flex justify-end gap-2">
         <button
