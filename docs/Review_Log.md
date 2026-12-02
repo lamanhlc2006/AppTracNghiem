@@ -65,3 +65,30 @@ Mỗi mục có test hồi quy trong `parseQuestions.test.ts` (nhóm "review fix
 - Ở Phase 2, nhớ thử parser với **file Word thật** của người dùng, không chỉ fixture tự sinh.
 
 **→ Được phép bắt đầu Phase 2 (T2.1).**
+
+## Review Phase 2 — 02/12/2026
+- Kết quả: **ĐẠT** (reviewer đã tự sửa 4 lỗi bên dưới)
+- Đã kiểm tra:
+  - 5 commit T2.1–T2.5: đúng 1 task/commit, có mã task, không nhắc tới AI.
+  - `npm ci` → lint ✅ · typecheck ✅ · test ✅ (94/94) · build ✅; đủ D1–D9.
+  - Đọc toàn bộ `docx.ts`, `docxNumbering.ts`, `importFile.ts`: đúng Spec 6.2 (namespace, run formatting, bảng, sdt, ảnh, công thức, auto-numbering có reset level con và startOverride).
+  - **Thử với file Word thật do chính Microsoft Word tạo** (không phải thư viện `docx`), lưu ở `tests/fixtures/private/` (không commit):
+    - Câu hỏi đánh số tự động `Câu %1:` + đáp án đánh số tự động A–D cấp 2, đáp án đúng in đậm → 3/3 câu đúng nội dung và đáp án ✅
+    - Đáp án cùng dòng cách bằng Tab, đáp án đúng chữ đỏ, công thức Equation, bảng đáp án cuối → đúng, có cảnh báo `HAS_EQUATION` ✅
+
+### Cần sửa (reviewer đã sửa ở ad76123)
+- [x] R-2.1 — Chữ bị ẩn trong Word (`w:vanish`, Font → Hidden) vẫn bị đọc ra và **dính vào đáp án D** (vd "Con mèo\nGhi chú ẩn: ĐÁP ÁN BÍ MẬT"). → Bỏ qua run ẩn, kể cả ẩn qua character style / paragraph style — đã sửa ở ad76123
+- [x] R-2.2 — Nhận dạng loại file chỉ dựa vào đuôi: file `.doc` đổi tên thành `.docx` báo "file hỏng" thay vì hướng dẫn Save As; file **không có đuôi** (thường gặp khi chọn từ Google Drive/Zalo trên Android) bị từ chối. → `importFile` nhận dạng bằng magic bytes trước (ZIP / OLE Word 97-2003 / `%PDF`), đuôi chỉ là phương án phụ; ZIP không phải Word (.xlsx...) → `UNSUPPORTED_TYPE` — đã sửa ở ad76123
+- [x] R-2.3 — Công thức MathType (`w:object`, rất phổ biến trong đề Toán/Lý Việt Nam) bị bỏ qua im lặng → câu hỏi mất công thức mà không có cảnh báo. → Chèn `[công thức]` + cảnh báo `HAS_EQUATION`. Đọc thêm chữ trong `w:fldSimple`, `w:customXml`, `w:moveTo`, `w:dir`, `w:bdo` — đã sửa ở ad76123
+- [x] R-2.4 — Nhãn đánh số tự động ("A. ") không mang định dạng của đoạn, trong khi Word vẽ số theo định dạng dấu đoạn (in đậm cả đoạn thì nhãn cũng đậm). → Nhãn lấy định dạng `pPr/rPr` — đã sửa ở ad76123
+
+Test hồi quy: nhóm "review fixes (Phase 2)" trong `docx.test.ts` và `importFile.test.ts`. Tổng test: 101/101.
+
+### Cập nhật tài liệu
+- Spec 6.4 + task **T3.2**: **không** dùng Web Worker để đọc DOCX vì `DOMParser` không tồn tại trong worker — chạy trên luồng chính, nhường 1 nhịp để spinner hiện.
+
+### Nên cải thiện (không bắt buộc)
+- `npm run fixtures` mỗi lần chạy sinh ra file .docx khác byte (thư viện ghi ngày giờ tạo) → git báo thay đổi dù nội dung y hệt. Chỉ chạy lại khi thật sự sửa fixture.
+- Style kế thừa qua `w:basedOn` và `docDefaults` chưa được đọc — hiếm khi ảnh hưởng tới việc nhận đáp án đúng.
+
+**→ Được phép bắt đầu Phase 3 (T3.1).**
