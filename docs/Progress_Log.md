@@ -314,3 +314,14 @@ PHASE 2 XONG — CHỜ REVIEW
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (106 passed) · build ✅
 - Quyết định riêng / lệch so với Spec: không có
 - Còn tồn / cần reviewer xem: không có
+
+### T3.3 — Trang xem trước (chỉ xem) — DONE
+- Ngày: 02/12/2026 23:34
+- File thay đổi: src/lib/strings.ts, src/features/import/ImportPreviewPage.tsx, src/features/import/ImportPreviewPage.test.tsx
+- Đã làm:
+  - Tạo `ImportPreviewPage` với ô tên deck (mặc định bỏ đuôi file), thẻ thống kê (tổng câu / có đáp án / cần kiểm tra), bộ lọc "Chỉ câu cần kiểm tra", danh sách câu hỏi kèm đáp án đúng tô xanh + dấu `✓` và cảnh báo tiếng Việt.
+  - Bổ sung công tắc `useFormatting`, chọn chế độ `allowNumberedQuestions` (`auto`/`true`/`false`) và nút "Phân tích lại" parse trực tiếp từ `lines` trong store; tự động chuyển về `#/import` khi store rỗng.
+  - Viết 3 component tests trong `ImportPreviewPage.test.tsx` (redirect khi rỗng, phân tích lại khi tắt `useFormatting`, lọc câu cần kiểm tra).
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (109 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: không có
+- Còn tồn / cần reviewer xem: không có

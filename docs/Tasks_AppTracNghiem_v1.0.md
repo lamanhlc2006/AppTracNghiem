@@ -252,7 +252,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Xong khi: chọn `d1-basic.docx` trên trình duyệt chuyển sang trang preview; chọn file .doc hiện đúng thông báo.
   - Commit: `feat(import): add file picker page (T3.2)`
 
-- [ ] **T3.3 — Trang xem trước (chỉ xem)**
+- [x] **T3.3 — Trang xem trước (chỉ xem)**
   - Đọc Spec: 9 (`#/import/preview`), 7.5
   - Làm: ô tên deck (mặc định tên file bỏ đuôi), thống kê (tổng câu / có đáp án / cần kiểm tra), bộ lọc "Chỉ câu cần kiểm tra", danh sách câu (nội dung, đáp án, đáp án đúng tô xanh, cảnh báo tiếng Việt), 2 công tắc `useFormatting` và `allowNumberedQuestions` + nút "Phân tích lại" (parse lại từ `lines` trong store, không đọc file lại). Vào thẳng trang khi store rỗng → quay về `#/import`.
   - Xong khi: bật/tắt công tắc thấy kết quả thay đổi.
