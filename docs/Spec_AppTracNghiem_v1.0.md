@@ -546,7 +546,9 @@ Mọi chế độ đều ghi `Attempt` + `AttemptAnswer` và cập nhật `Revie
 - Biểu đồ đơn giản bằng SVG/CSS tự vẽ (không cần thư viện chart).
 
 ### 8.6 Phím tắt (desktop)
-`1–8` hoặc `A–H`: chọn đáp án · `Enter`: xác nhận/tiếp · `←/→`: câu trước/sau (thi thử) · `B`: đánh dấu · `Esc`: thoát (có xác nhận).
+`1–8` hoặc `A–H`: chọn đáp án · `Enter`: xác nhận/tiếp · `←/→`: câu trước/sau (thi thử) · `S`: đánh dấu (star) · `Esc`: thoát (có xác nhận).
+
+> Cập nhật sau review Phase 5: đổi phím đánh dấu từ `B` sang `S` vì `B` trùng với chọn đáp án B.
 
 ---
 

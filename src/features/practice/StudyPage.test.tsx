@@ -276,7 +276,7 @@ describe('StudyPage (T5.6)', () => {
     expect(screen.getByText(/Đáp án đúng:/)).toHaveTextContent('A, C');
   });
 
-  it('toggles bookmark via button and B key, supports 1-8/A-H/Enter/Esc shortcuts, and ignores typing in inputs', async () => {
+  it('toggles bookmark via button and S key, supports 1-8/A-H/Enter/Esc shortcuts, and ignores typing in inputs', async () => {
     const deckId = await seedMultiDeck();
     render(
       <MemoryRouter initialEntries={[`/deck/${deckId}`]}>
@@ -299,7 +299,7 @@ describe('StudyPage (T5.6)', () => {
 
     // Shortcuts ignored while focused on an <input>
     const outsideInput = screen.getByLabelText('outside-input');
-    fireEvent.keyDown(outsideInput, { key: 'b' });
+    fireEvent.keyDown(outsideInput, { key: 's' });
     fireEvent.keyDown(outsideInput, { key: '1' });
     fireEvent.keyDown(outsideInput, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -315,8 +315,8 @@ describe('StudyPage (T5.6)', () => {
       ).toHaveAttribute('aria-pressed', 'true');
     });
 
-    // Toggle bookmark off with keyboard `B`
-    fireEvent.keyDown(window, { key: 'b' });
+    // Toggle bookmark off with keyboard `S`
+    fireEvent.keyDown(window, { key: 's' });
     await waitFor(() => {
       expect(
         screen.getByRole('button', { name: STRINGS.deckDetail.bookmarkAddAria }),
@@ -433,5 +433,23 @@ describe('StudyPage (T5.7)', () => {
     const activeNew = attempts.find((a) => a.finishedAt === undefined);
     expect(closedOld?.correct).toBe(10);
     expect(activeNew?.cursor).toBe(0);
+  });
+
+  it('R-5.1: a double click on an option records the answer only once', async () => {
+    const deckId = await seedSampleDeck();
+    renderPracticeFlow(`/deck/${deckId}`);
+    fireEvent.click(await screen.findByRole('button', { name: /Luyện tập/ }));
+    await screen.findByRole('heading', { name: 'Câu 1/2' });
+
+    const option = screen.getByRole('button', { name: /Hà Nội/ });
+    fireEvent.click(option);
+    fireEvent.click(option);
+    await screen.findByText(/Chính xác!/);
+
+    const answers = await db.attemptAnswers.toArray();
+    expect(answers).toHaveLength(1);
+    const reviews = await db.reviewStates.toArray();
+    expect(reviews[0]?.timesSeen).toBe(1);
+    expect(reviews[0]?.box).toBe(2);
   });
 });

@@ -51,6 +51,10 @@ export function StudyPage() {
   const [exitOpen, setExitOpen] = useState(false);
 
   const questionStartedAtRef = useRef<number>(0);
+  // Synchronous locks: React state updates are async, so two clicks/keys in the same tick
+  // would both pass a `submitting` state check and record the answer twice.
+  const submitLockRef = useRef(false);
+  const advanceLockRef = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -135,6 +139,8 @@ export function StudyPage() {
           : null,
       );
       setActionError(null);
+      submitLockRef.current = existingAnswer !== undefined;
+      advanceLockRef.current = false;
       questionStartedAtRef.current = nowMs();
       setLoading(false);
     }
@@ -169,10 +175,12 @@ export function StudyPage() {
         submitted ||
         submitting ||
         finishing ||
-        selectedOptionIds.length === 0
+        selectedOptionIds.length === 0 ||
+        submitLockRef.current
       ) {
         return;
       }
+      submitLockRef.current = true;
       setSubmitting(true);
       setActionError(null);
       const uniqueSelected = [...new Set(selectedOptionIds)];
@@ -194,8 +202,10 @@ export function StudyPage() {
           selectedOptionIds: uniqueSelected,
           isCorrect: correct,
         });
+        // Keep the lock until the user moves on (released in handleAdvance).
       } catch {
         setActionError(STRINGS.studyPage.saveError);
+        submitLockRef.current = false;
       } finally {
         setSubmitting(false);
       }
@@ -230,20 +240,28 @@ export function StudyPage() {
   );
 
   const handleAdvance = useCallback(async () => {
-    if (!context || finishing || submitting) {
+    if (!context || finishing || submitting || advanceLockRef.current) {
       return;
     }
+    advanceLockRef.current = true;
     const totalQuestions = context.queue.length;
     const isLastQuestion = cursor >= totalQuestions - 1;
     if (!isLastQuestion) {
       const nextCursor = cursor + 1;
-      await updateAttemptCursor(context.attempt.id, nextCursor);
-      setCursor(nextCursor);
-      setSelectedMultiIds([]);
-      setSubmitted(null);
-      setActionError(null);
-      questionStartedAtRef.current = nowMs();
-      useStudySessionStore.getState().updateCursor(context.attempt.id, nextCursor);
+      try {
+        await updateAttemptCursor(context.attempt.id, nextCursor);
+        setCursor(nextCursor);
+        setSelectedMultiIds([]);
+        setSubmitted(null);
+        setActionError(null);
+        questionStartedAtRef.current = nowMs();
+        useStudySessionStore.getState().updateCursor(context.attempt.id, nextCursor);
+        submitLockRef.current = false;
+      } catch {
+        setActionError(STRINGS.studyPage.saveError);
+      } finally {
+        advanceLockRef.current = false;
+      }
       return;
     }
 
@@ -256,6 +274,7 @@ export function StudyPage() {
     } catch {
       setActionError(STRINGS.studyPage.saveError);
       setFinishing(false);
+      advanceLockRef.current = false;
     }
   }, [context, cursor, finishing, navigate, submitting]);
 
@@ -308,9 +327,9 @@ export function StudyPage() {
         return;
       }
 
-      // Note: Spec 8.6 assigns `B` to bookmark and `1–8`/`A–H` to options;
-      // prioritize `B` for bookmark while keeping `2` unambiguous for option B.
-      if (e.key === 'b' || e.key === 'B') {
+      // `S` (star) bookmarks; every letter A–H selects the matching option so that
+      // pressing "B" always answers B (Spec 8.6, updated after Phase 5 review).
+      if (e.key === 's' || e.key === 'S') {
         if (currentQuestion) {
           e.preventDefault();
           void handleToggleBookmark();

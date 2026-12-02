@@ -178,7 +178,7 @@ export const STRINGS = {
     finishButton: 'Xem kết quả',
     confirmAnswerButton: 'Xác nhận',
     multiInstruction: 'Chọn tất cả đáp án đúng rồi bấm Xác nhận',
-    shortcutHint: 'Phím tắt: 1–8 (hoặc A, C–H) chọn · Enter xác nhận/tiếp · B đánh dấu · Esc thoát',
+    shortcutHint: 'Phím tắt: 1–8 hoặc A–H chọn · Enter xác nhận/tiếp · S đánh dấu · Esc thoát',
     saveError: 'Không lưu được câu trả lời. Hãy thử lại.',
   },
   resultPage: {
