@@ -145,7 +145,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Xong khi: `lines('**B.** 4')` trả về 1 DocLine, text `"B. 4"`, run đầu bold.
   - Commit: `feat(parser): add import types and test helpers (T1.1)`
 
-- [ ] **T1.2 — normalize.ts**
+- [x] **T1.2 — normalize.ts**
   - Đọc Spec: 6.2 bước 6, test P20
   - Làm: `normalizeText(s: string): string` — NFC, ` `/` `/` ` → space, gộp nhiều space, trim. `normalizeLines(lines: DocLine[]): DocLine[]` — chuẩn hoá text từng run, bỏ dòng rỗng, **giữ nguyên `index`**.
   - Xong khi: test P20 + test bỏ dòng rỗng giữ index.

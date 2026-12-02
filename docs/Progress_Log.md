@@ -135,3 +135,14 @@ PHASE 0 XONG — CHỜ REVIEW
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (10 passed) · build ✅
 - Quyết định riêng / lệch so với Spec: không có
 - Còn tồn / cần reviewer xem: không có
+
+### T1.2 — normalize.ts — DONE
+- Ngày: 02/12/2026 22:50
+- File thay đổi: src/import/parser/normalize.ts, src/import/parser/normalize.test.ts
+- Đã làm:
+  - Tạo `normalizeText` chuẩn hoá NFC, chuyển khoảng trắng đặc biệt (`\u00A0`, `\u2007`, `\u202F`, `\t`, `\r`, `\n`) thành space, gộp nhiều space và trim.
+  - Tạo `normalizeLines` chuẩn hoá text từng run mà vẫn giữ nguyên khoảng trắng giữa các run liên tiếp, loại dòng rỗng và giữ nguyên `index`.
+  - Viết 4 unit tests trong `src/import/parser/normalize.test.ts` (bao gồm case P20).
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (14 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: không có
+- Còn tồn / cần reviewer xem: không có
