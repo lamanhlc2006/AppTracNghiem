@@ -46,8 +46,14 @@ export interface ParseResult {
   stats: { lines: number; questions: number; withAnswer: number; needsReview: number };
 }
 
+export interface DocxFlags {
+  hasImage?: number[];
+  hasEquation?: number[];
+}
+
 export interface ParseOptions {
   allowNumberedQuestions?: 'auto' | boolean; // mặc định 'auto'
   useFormatting?: boolean; // mặc định true
   maxOptions?: number; // mặc định 8 (A–H)
+  flags?: DocxFlags;
 }

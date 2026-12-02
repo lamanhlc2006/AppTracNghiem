@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseQuestions } from '../parser/parseQuestions';
-import { extractDocx, W_NS } from './docx';
+import { extractDocx, M_NS, W_NS } from './docx';
 
 interface ExpectedFixture {
   count: number;
@@ -68,5 +68,65 @@ describe('extractDocx', () => {
       'B. Huế mới',
     ]);
     expect(extracted.lines[2]?.runs[0]?.highlight).toBe('FFFF00');
+  });
+
+  it('D7: extracts answer table from d7-answer-table.docx and parses answers', async () => {
+    const expectedAll = await loadExpected();
+    const expected = expectedAll['d7-answer-table.docx']!;
+    const buffer = await readFixtureBuffer('d7-answer-table.docx');
+
+    const extracted = await extractDocx(buffer);
+    expect(extracted.lines.some((l) => l.inTable !== undefined)).toBe(true);
+
+    const parsed = parseQuestions(extracted.lines);
+    expect(parsed.questions).toHaveLength(expected.count);
+    expect(parsed.questions.map((q) => q.correctLabels)).toEqual(expected.answers);
+    expect(parsed.questions[0]?.correctSource).toBe('answer-key');
+  });
+
+  it('D8: parses d8-image.docx and attaches HAS_IMAGE warning to question with image', async () => {
+    const expectedAll = await loadExpected();
+    const expected = expectedAll['d8-image.docx']!;
+    const buffer = await readFixtureBuffer('d8-image.docx');
+
+    const extracted = await extractDocx(buffer);
+    expect(extracted.flags.hasImage).toHaveLength(1);
+
+    const parsed = parseQuestions(extracted.lines, { flags: extracted.flags });
+    expect(parsed.questions).toHaveLength(expected.count);
+    expect(parsed.questions.map((q) => q.correctLabels)).toEqual(expected.answers);
+    expect(parsed.questions[0]?.warnings).not.toContain('HAS_IMAGE');
+    expect(parsed.questions[1]?.warnings).toContain('HAS_IMAGE');
+    expect(parsed.questions[2]?.warnings).not.toContain('HAS_IMAGE');
+  });
+
+  it('extracts content controls (w:sdt) and equations (m:oMath) with HAS_EQUATION', async () => {
+    const zip = new JSZip();
+    const xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+      <w:document xmlns:w="${W_NS}" xmlns:m="${M_NS}">
+        <w:body>
+          <w:sdt>
+            <w:sdtContent>
+              <w:p>
+                <w:r><w:t>Câu 1: Giá trị của </w:t></w:r>
+                <m:oMath><m:r><m:t>x^2</m:t></m:r></m:oMath>
+                <w:r><w:t> khi x = 2?</w:t></w:r>
+              </w:p>
+              <w:p><w:r><w:t>A. 2</w:t></w:r></w:p>
+              <w:p><w:r><w:t>B. 4</w:t></w:r></w:p>
+              <w:p><w:r><w:t>Đáp án: B</w:t></w:r></w:p>
+            </w:sdtContent>
+          </w:sdt>
+        </w:body>
+      </w:document>`;
+    zip.file('word/document.xml', xml);
+    const buffer = await zip.generateAsync({ type: 'arraybuffer' });
+
+    const extracted = await extractDocx(buffer);
+    const parsed = parseQuestions(extracted.lines, { flags: extracted.flags });
+
+    expect(parsed.questions).toHaveLength(1);
+    expect(parsed.questions[0]?.text).toBe('Giá trị của [công thức] khi x = 2?');
+    expect(parsed.questions[0]?.warnings).toContain('HAS_EQUATION');
   });
 });

@@ -3,6 +3,7 @@ import { normalizeLines } from '../parser/normalize';
 import type { DocLine, TextRun } from '../types';
 
 export const W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+export const M_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/math';
 
 export interface DocxExtractFlags {
   hasImage: number[];
@@ -36,8 +37,12 @@ function isElement(node: Node): node is Element {
   return node.nodeType === 1;
 }
 
-function isWElement(node: Node, localName: string): node is Element {
+function isWElement(node: Node, localName: string): boolean {
   return isElement(node) && node.namespaceURI === W_NS && node.localName === localName;
+}
+
+function isMElement(node: Node, localName: string): boolean {
+  return isElement(node) && node.namespaceURI === M_NS && node.localName === localName;
 }
 
 function findDirectChild(parent: Element, ns: string, localName: string): Element | null {
@@ -174,40 +179,70 @@ function appendRunText(runs: TextRun[], style: RunStyle, text: string): void {
   }
 }
 
+function containsImageNode(el: Element): boolean {
+  return (
+    el.getElementsByTagNameNS(W_NS, 'drawing').length > 0 ||
+    el.getElementsByTagNameNS(W_NS, 'pict').length > 0
+  );
+}
+
+interface ExtractContext {
+  styleMap: Map<string, RunStyle>;
+  rawLines: DocLine[];
+  flags: DocxExtractFlags;
+  nextIndex: () => number;
+}
+
 function extractParagraph(
   pEl: Element,
-  styleMap: Map<string, RunStyle>,
-  nextIndex: () => number,
-  rawLines: DocLine[],
+  ctx: ExtractContext,
+  inTable?: { row: number; col: number },
 ): void {
   const pPr = findDirectChild(pEl, W_NS, 'pPr');
   const pStyleEl = pPr ? findDirectChild(pPr, W_NS, 'pStyle') : null;
   const pStyleId = pStyleEl ? getWAttr(pStyleEl, 'val') : null;
-  const pStyle = pStyleId ? styleMap.get(pStyleId) : undefined;
+  const pStyle = pStyleId ? ctx.styleMap.get(pStyleId) : undefined;
 
   let currentRuns: TextRun[] = [];
+  let hasImage = false;
+  let hasEquation = false;
 
   const flushLine = (): void => {
-    const index = nextIndex();
-    rawLines.push({
+    const index = ctx.nextIndex();
+    const line: DocLine = {
       text: currentRuns.map((r) => r.text).join(''),
       runs: currentRuns,
       source: 'docx',
       index,
-    });
+    };
+    if (inTable) {
+      line.inTable = inTable;
+    }
+    ctx.rawLines.push(line);
+    if (hasImage) {
+      ctx.flags.hasImage.push(index);
+    }
+    if (hasEquation) {
+      ctx.flags.hasEquation.push(index);
+    }
     currentRuns = [];
+    hasImage = false;
+    hasEquation = false;
   };
 
   const visitRun = (rEl: Element): void => {
     const rPr = findDirectChild(rEl, W_NS, 'rPr');
     const rStyleEl = rPr ? findDirectChild(rPr, W_NS, 'rStyle') : null;
     const rStyleId = rStyleEl ? getWAttr(rStyleEl, 'val') : null;
-    const rStyle = rStyleId ? styleMap.get(rStyleId) : undefined;
+    const rStyle = rStyleId ? ctx.styleMap.get(rStyleId) : undefined;
     const directStyle = parseRPr(rPr);
     const style = mergeStyles(pStyle, rStyle, directStyle);
 
     for (let i = 0; i < rEl.childNodes.length; i++) {
       const child = rEl.childNodes[i]!;
+      if (!isElement(child)) {
+        continue;
+      }
       if (isWElement(child, 't')) {
         appendRunText(currentRuns, style, child.textContent ?? '');
       } else if (isWElement(child, 'tab')) {
@@ -216,8 +251,11 @@ function extractParagraph(
         appendRunText(currentRuns, style, '-');
       } else if (isWElement(child, 'br') || isWElement(child, 'cr')) {
         flushLine();
+      } else if (isWElement(child, 'drawing') || isWElement(child, 'pict')) {
+        hasImage = true;
+      } else if (child.localName === 'AlternateContent' && containsImageNode(child)) {
+        hasImage = true;
       }
-      // Skip w:delText, w:instrText, w:rPr, etc.
     }
   };
 
@@ -229,6 +267,14 @@ function extractParagraph(
       }
       if (isWElement(child, 'r')) {
         visitRun(child);
+      } else if (isMElement(child, 'oMath') || isMElement(child, 'oMathPara')) {
+        hasEquation = true;
+        appendRunText(currentRuns, mergeStyles(pStyle), '[công thức]');
+      } else if (isWElement(child, 'sdt')) {
+        const sdtContent = findDirectChild(child, W_NS, 'sdtContent');
+        if (sdtContent) {
+          visitContainer(sdtContent);
+        }
       } else if (
         isWElement(child, 'ins') ||
         isWElement(child, 'hyperlink') ||
@@ -236,12 +282,54 @@ function extractParagraph(
       ) {
         visitContainer(child);
       }
-      // Skip w:pPr, w:del, w:moveFrom, bookmarkStart/End, etc.
     }
   };
 
   visitContainer(pEl);
   flushLine();
+}
+
+function extractTable(tblEl: Element, ctx: ExtractContext): void {
+  let rowIdx = 0;
+  for (let i = 0; i < tblEl.childNodes.length; i++) {
+    const tr = tblEl.childNodes[i]!;
+    if (!isElement(tr) || !isWElement(tr, 'tr')) {
+      continue;
+    }
+    let colIdx = 0;
+    for (let j = 0; j < tr.childNodes.length; j++) {
+      const tc = tr.childNodes[j]!;
+      if (!isElement(tc) || !isWElement(tc, 'tc')) {
+        continue;
+      }
+      extractBlockContainer(tc, ctx, { row: rowIdx, col: colIdx });
+      colIdx += 1;
+    }
+    rowIdx += 1;
+  }
+}
+
+function extractBlockContainer(
+  container: Element,
+  ctx: ExtractContext,
+  inTable?: { row: number; col: number },
+): void {
+  for (let i = 0; i < container.childNodes.length; i++) {
+    const child = container.childNodes[i]!;
+    if (!isElement(child)) {
+      continue;
+    }
+    if (isWElement(child, 'p')) {
+      extractParagraph(child, ctx, inTable);
+    } else if (isWElement(child, 'tbl')) {
+      extractTable(child, ctx);
+    } else if (isWElement(child, 'sdt')) {
+      const sdtContent = findDirectChild(child, W_NS, 'sdtContent');
+      if (sdtContent) {
+        extractBlockContainer(sdtContent, ctx, inTable);
+      }
+    }
+  }
 }
 
 /** Extract structured DocLines and warning flags from a `.docx` ArrayBuffer. */
@@ -263,18 +351,18 @@ export async function extractDocx(data: ArrayBuffer): Promise<DocxExtractResult>
   }
 
   const rawLines: DocLine[] = [];
+  const flags: DocxExtractFlags = { hasImage: [], hasEquation: [] };
   let lineCounter = 0;
-  const nextIndex = (): number => lineCounter++;
 
-  for (let i = 0; i < body.childNodes.length; i++) {
-    const child = body.childNodes[i]!;
-    if (isWElement(child, 'p')) {
-      extractParagraph(child, styleMap, nextIndex, rawLines);
-    }
-  }
+  extractBlockContainer(body, {
+    styleMap,
+    rawLines,
+    flags,
+    nextIndex: () => lineCounter++,
+  });
 
   return {
     lines: normalizeLines(rawLines),
-    flags: { hasImage: [], hasEquation: [] },
+    flags,
   };
 }

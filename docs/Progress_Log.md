@@ -257,3 +257,14 @@ PHASE 1 XONG — CHỜ REVIEW
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (80 passed) · build ✅
 - Quyết định riêng / lệch so với Spec: không có
 - Còn tồn / cần reviewer xem: không có
+
+### T2.3 — Extractor docx: bảng, ảnh, content control — DONE
+- Ngày: 02/12/2026 23:18
+- File thay đổi: src/import/types.ts, src/import/parser/parseQuestions.ts, src/import/extractors/docx.ts, src/import/extractors/docx.test.ts
+- Đã làm:
+  - Bổ sung trích xuất `w:tbl` (`inTable: { row, col }`), `w:sdt` (block và inline), `w:drawing`/`w:pict`/`AlternateContent` (`flags.hasImage`), và `m:oMath`/`m:oMathPara` (`flags.hasEquation` + chèn `[công thức]`).
+  - Nối `opts.flags` vào `parseQuestions` để gắn cảnh báo `HAS_IMAGE`, `HAS_EQUATION` cho câu hỏi chứa dòng tương ứng.
+  - Bổ sung 3 tests trong `docx.test.ts` cho D7 (`d7-answer-table.docx`), D8 (`d8-image.docx` có cảnh báo `HAS_IMAGE`) và `w:sdt` + `m:oMath`.
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (83 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: không có
+- Còn tồn / cần reviewer xem: không có

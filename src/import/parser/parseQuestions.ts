@@ -516,6 +516,22 @@ export function parseQuestions(rawLines: DocLine[], opts?: ParseOptions): ParseR
   }
 
   const questions = finalizeDrafts(drafts, answerKeyResult.key, useFormatting);
+
+  const imageLines = opts?.flags?.hasImage ?? [];
+  const equationLines = opts?.flags?.hasEquation ?? [];
+  for (const q of questions) {
+    const [start, end] = q.lineRange;
+    if (imageLines.some((idx) => idx >= start && idx <= end) && !q.warnings.includes('HAS_IMAGE')) {
+      q.warnings.push('HAS_IMAGE');
+    }
+    if (
+      equationLines.some((idx) => idx >= start && idx <= end) &&
+      !q.warnings.includes('HAS_EQUATION')
+    ) {
+      q.warnings.push('HAS_EQUATION');
+    }
+  }
+
   const withAnswer = questions.filter((q) => {
     if (q.correctLabels.length === 0) {
       return false;

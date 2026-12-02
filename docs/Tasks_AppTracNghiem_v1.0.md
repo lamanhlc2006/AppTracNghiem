@@ -216,7 +216,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Xong khi: test đọc d1–d5 → chạy parser ra đúng `expected.json`.
   - Commit: `feat(docx): extract paragraphs and run formatting (T2.2)`
 
-- [ ] **T2.3 — Extractor docx: bảng, ảnh, content control**
+- [x] **T2.3 — Extractor docx: bảng, ảnh, content control**
   - Đọc Spec: 6.2 bước 3–4
   - Làm: `w:tbl` → DocLine có `inTable`; `w:sdt`; `w:drawing`/`w:pict` → flag `HAS_IMAGE`; `m:oMath` → `HAS_EQUATION` + chèn `[công thức]`. Parser gắn cảnh báo tương ứng vào câu chứa dòng đó.
   - Xong khi: test d7, d8 đúng expected; d8 có cảnh báo `HAS_IMAGE`.
