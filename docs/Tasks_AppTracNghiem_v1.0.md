@@ -96,7 +96,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Xong khi: `npm run typecheck` và `npm run build` pass.
   - Commit: `chore: configure typescript strict mode and scripts (T0.2)`
 
-- [ ] **T0.3 — ESLint + Prettier**
+- [x] **T0.3 — ESLint + Prettier**
   - Làm: giữ ESLint của template, thêm `prettier` + `eslint-config-prettier`, file `.prettierrc` (`singleQuote: true`, `semi: true`, `printWidth: 100`), `.editorconfig`. Chạy prettier format toàn bộ `src`.
   - Xong khi: `npm run lint` pass.
   - Commit: `chore: add prettier and lint config (T0.3)`

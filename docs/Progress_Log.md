@@ -52,3 +52,15 @@
 - Kiểm tra: lint ✅ · typecheck ✅ · build ✅ (test chưa cài — làm ở T0.4)
 - Quyết định riêng / lệch so với Spec: không có
 - Còn tồn / cần reviewer xem: không có
+
+### T0.3 — ESLint + Prettier — DONE
+- Ngày: 02/12/2026 22:35
+- File thay đổi: package.json, package-lock.json, eslint.config.js, .prettierrc, .editorconfig, src/index.css, src/main.tsx
+- Đã làm:
+  - Cài `prettier` và `eslint-config-prettier`.
+  - Tạo `.prettierrc` (`singleQuote: true`, `semi: true`, `printWidth: 100`) và `.editorconfig`.
+  - Tích hợp `eslint-config-prettier` vào `eslint.config.js` (và ignore thư mục `android`).
+  - Format toàn bộ `src` bằng Prettier; chạy `lint`, `typecheck`, `build` pass.
+- Kiểm tra: lint ✅ · typecheck ✅ · build ✅ (test chưa cài — làm ở T0.4)
+- Quyết định riêng / lệch so với Spec: không có
+- Còn tồn / cần reviewer xem: không có
