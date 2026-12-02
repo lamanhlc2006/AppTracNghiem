@@ -210,7 +210,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Xong khi: `npm run fixtures` chạy được, mở file bằng Word thấy đúng nội dung.
   - Commit: `test(docx): add fixture generator (T2.1)`
 
-- [ ] **T2.2 — Extractor docx: đoạn văn + định dạng**
+- [x] **T2.2 — Extractor docx: đoạn văn + định dạng**
   - Đọc Spec: 6.2 bước 1–4, 6
   - Làm: `src/import/extractors/docx.ts` — `extractDocx(data: ArrayBuffer): Promise<{ lines: DocLine[]; flags: { hasImage: number[]; hasEquation: number[] } }>`. Xử lý `w:p`, `w:r`, `w:t`, `w:tab`, `w:br`, `w:rPr` (b, u, i, color, highlight, shd), bỏ `w:delText`. Test môi trường cần `DOMParser` → dùng `// @vitest-environment jsdom`.
   - Xong khi: test đọc d1–d5 → chạy parser ra đúng `expected.json`.

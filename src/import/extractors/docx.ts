@@ -1,0 +1,280 @@
+import JSZip from 'jszip';
+import { normalizeLines } from '../parser/normalize';
+import type { DocLine, TextRun } from '../types';
+
+export const W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+
+export interface DocxExtractFlags {
+  hasImage: number[];
+  hasEquation: number[];
+}
+
+export interface DocxExtractResult {
+  lines: DocLine[];
+  flags: DocxExtractFlags;
+}
+
+type RunStyle = Omit<TextRun, 'text'>;
+
+function parseXml(xml: string): Document {
+  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+  if (doc.getElementsByTagName('parsererror').length > 0) {
+    throw new Error('Malformed XML in docx');
+  }
+  return doc;
+}
+
+function getWAttr(el: Element, localName: string): string | null {
+  return (
+    el.getAttributeNS(W_NS, localName) ??
+    el.getAttribute(`w:${localName}`) ??
+    el.getAttribute(localName)
+  );
+}
+
+function isElement(node: Node): node is Element {
+  return node.nodeType === 1;
+}
+
+function isWElement(node: Node, localName: string): node is Element {
+  return isElement(node) && node.namespaceURI === W_NS && node.localName === localName;
+}
+
+function findDirectChild(parent: Element, ns: string, localName: string): Element | null {
+  for (let i = 0; i < parent.childNodes.length; i++) {
+    const child = parent.childNodes[i]!;
+    if (isElement(child) && child.namespaceURI === ns && child.localName === localName) {
+      return child;
+    }
+  }
+  return null;
+}
+
+function parseToggle(el: Element): boolean {
+  const val = getWAttr(el, 'val');
+  if (val === null) {
+    return true;
+  }
+  const lower = val.toLowerCase();
+  return lower !== '0' && lower !== 'false';
+}
+
+function parseRPr(rPr: Element | null): RunStyle {
+  if (!rPr) {
+    return {};
+  }
+  const style: RunStyle = {};
+
+  const b = findDirectChild(rPr, W_NS, 'b');
+  if (b) {
+    style.bold = parseToggle(b);
+  }
+
+  const iEl = findDirectChild(rPr, W_NS, 'i');
+  if (iEl) {
+    style.italic = parseToggle(iEl);
+  }
+
+  const u = findDirectChild(rPr, W_NS, 'u');
+  if (u) {
+    const val = (getWAttr(u, 'val') ?? 'single').toLowerCase();
+    style.underline = val !== 'none' && val !== '0' && val !== 'false';
+  }
+
+  const colorEl = findDirectChild(rPr, W_NS, 'color');
+  if (colorEl) {
+    const val = getWAttr(colorEl, 'val');
+    if (val && val.toLowerCase() !== 'auto') {
+      style.color = val.replace(/^#/, '').toUpperCase();
+    }
+  }
+
+  const hlEl = findDirectChild(rPr, W_NS, 'highlight');
+  if (hlEl) {
+    const val = getWAttr(hlEl, 'val');
+    if (val && val.toLowerCase() !== 'none') {
+      style.highlight = val;
+    }
+  }
+
+  if (!style.highlight) {
+    const shdEl = findDirectChild(rPr, W_NS, 'shd');
+    if (shdEl) {
+      const fill = getWAttr(shdEl, 'fill');
+      if (fill) {
+        const upper = fill.replace(/^#/, '').toUpperCase();
+        if (upper !== 'AUTO' && upper !== 'FFFFFF') {
+          style.highlight = upper;
+        }
+      }
+    }
+  }
+
+  return style;
+}
+
+function buildStyleMap(stylesXml: Document | null): Map<string, RunStyle> {
+  const map = new Map<string, RunStyle>();
+  if (!stylesXml) {
+    return map;
+  }
+  const styleEls = stylesXml.getElementsByTagNameNS(W_NS, 'style');
+  for (let i = 0; i < styleEls.length; i++) {
+    const el = styleEls[i]!;
+    const styleId = getWAttr(el, 'styleId');
+    if (!styleId) {
+      continue;
+    }
+    const rPr = findDirectChild(el, W_NS, 'rPr');
+    if (rPr) {
+      map.set(styleId, parseRPr(rPr));
+    }
+  }
+  return map;
+}
+
+function mergeStyles(...styles: (RunStyle | undefined)[]): RunStyle {
+  const merged: RunStyle = {};
+  for (const s of styles) {
+    if (!s) {
+      continue;
+    }
+    if (s.bold !== undefined) merged.bold = s.bold;
+    if (s.italic !== undefined) merged.italic = s.italic;
+    if (s.underline !== undefined) merged.underline = s.underline;
+    if (s.color !== undefined) merged.color = s.color;
+    if (s.highlight !== undefined) merged.highlight = s.highlight;
+  }
+
+  const cleaned: RunStyle = {};
+  if (merged.bold) cleaned.bold = true;
+  if (merged.italic) cleaned.italic = true;
+  if (merged.underline) cleaned.underline = true;
+  if (merged.color) cleaned.color = merged.color;
+  if (merged.highlight) cleaned.highlight = merged.highlight;
+  return cleaned;
+}
+
+function appendRunText(runs: TextRun[], style: RunStyle, text: string): void {
+  if (!text) {
+    return;
+  }
+  const prev = runs[runs.length - 1];
+  if (
+    prev &&
+    Boolean(prev.bold) === Boolean(style.bold) &&
+    Boolean(prev.italic) === Boolean(style.italic) &&
+    Boolean(prev.underline) === Boolean(style.underline) &&
+    prev.color === style.color &&
+    prev.highlight === style.highlight
+  ) {
+    prev.text += text;
+  } else {
+    runs.push({ ...style, text });
+  }
+}
+
+function extractParagraph(
+  pEl: Element,
+  styleMap: Map<string, RunStyle>,
+  nextIndex: () => number,
+  rawLines: DocLine[],
+): void {
+  const pPr = findDirectChild(pEl, W_NS, 'pPr');
+  const pStyleEl = pPr ? findDirectChild(pPr, W_NS, 'pStyle') : null;
+  const pStyleId = pStyleEl ? getWAttr(pStyleEl, 'val') : null;
+  const pStyle = pStyleId ? styleMap.get(pStyleId) : undefined;
+
+  let currentRuns: TextRun[] = [];
+
+  const flushLine = (): void => {
+    const index = nextIndex();
+    rawLines.push({
+      text: currentRuns.map((r) => r.text).join(''),
+      runs: currentRuns,
+      source: 'docx',
+      index,
+    });
+    currentRuns = [];
+  };
+
+  const visitRun = (rEl: Element): void => {
+    const rPr = findDirectChild(rEl, W_NS, 'rPr');
+    const rStyleEl = rPr ? findDirectChild(rPr, W_NS, 'rStyle') : null;
+    const rStyleId = rStyleEl ? getWAttr(rStyleEl, 'val') : null;
+    const rStyle = rStyleId ? styleMap.get(rStyleId) : undefined;
+    const directStyle = parseRPr(rPr);
+    const style = mergeStyles(pStyle, rStyle, directStyle);
+
+    for (let i = 0; i < rEl.childNodes.length; i++) {
+      const child = rEl.childNodes[i]!;
+      if (isWElement(child, 't')) {
+        appendRunText(currentRuns, style, child.textContent ?? '');
+      } else if (isWElement(child, 'tab')) {
+        appendRunText(currentRuns, style, ' ');
+      } else if (isWElement(child, 'noBreakHyphen')) {
+        appendRunText(currentRuns, style, '-');
+      } else if (isWElement(child, 'br') || isWElement(child, 'cr')) {
+        flushLine();
+      }
+      // Skip w:delText, w:instrText, w:rPr, etc.
+    }
+  };
+
+  const visitContainer = (container: Element): void => {
+    for (let i = 0; i < container.childNodes.length; i++) {
+      const child = container.childNodes[i]!;
+      if (!isElement(child)) {
+        continue;
+      }
+      if (isWElement(child, 'r')) {
+        visitRun(child);
+      } else if (
+        isWElement(child, 'ins') ||
+        isWElement(child, 'hyperlink') ||
+        isWElement(child, 'smartTag')
+      ) {
+        visitContainer(child);
+      }
+      // Skip w:pPr, w:del, w:moveFrom, bookmarkStart/End, etc.
+    }
+  };
+
+  visitContainer(pEl);
+  flushLine();
+}
+
+/** Extract structured DocLines and warning flags from a `.docx` ArrayBuffer. */
+export async function extractDocx(data: ArrayBuffer): Promise<DocxExtractResult> {
+  const zip = await JSZip.loadAsync(data);
+  const docFile = zip.file('word/document.xml');
+  if (!docFile) {
+    throw new Error('Missing word/document.xml');
+  }
+
+  const docXml = parseXml(await docFile.async('string'));
+  const stylesFile = zip.file('word/styles.xml');
+  const stylesXml = stylesFile ? parseXml(await stylesFile.async('string')) : null;
+  const styleMap = buildStyleMap(stylesXml);
+
+  const body = docXml.getElementsByTagNameNS(W_NS, 'body')[0];
+  if (!body) {
+    throw new Error('Missing w:body in word/document.xml');
+  }
+
+  const rawLines: DocLine[] = [];
+  let lineCounter = 0;
+  const nextIndex = (): number => lineCounter++;
+
+  for (let i = 0; i < body.childNodes.length; i++) {
+    const child = body.childNodes[i]!;
+    if (isWElement(child, 'p')) {
+      extractParagraph(child, styleMap, nextIndex, rawLines);
+    }
+  }
+
+  return {
+    lines: normalizeLines(rawLines),
+    flags: { hasImage: [], hasEquation: [] },
+  };
+}

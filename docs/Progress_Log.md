@@ -246,3 +246,14 @@ PHASE 1 XONG — CHỜ REVIEW
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (74 passed) · build ✅
 - Quyết định riêng / lệch so với Spec: không có
 - Còn tồn / cần reviewer xem: nhờ reviewer mở thử các file `.docx` bằng Word nếu cần xác nhận trực quan.
+
+### T2.2 — Extractor docx: đoạn văn + định dạng — DONE
+- Ngày: 02/12/2026 23:16
+- File thay đổi: package.json, package-lock.json, src/import/extractors/docx.ts, src/import/extractors/docx.test.ts
+- Đã làm:
+  - Cài `jszip` và tạo `extractDocx` trong `src/import/extractors/docx.ts` đọc `word/document.xml` và `word/styles.xml`.
+  - Xử lý `w:p`, `w:r`, `w:t`, `w:tab`, `w:noBreakHyphen`, `w:br`/`w:cr`, `w:ins`/`w:hyperlink`, bỏ qua `w:del`/`w:delText`, kế thừa và gộp `w:rPr` (`bold`, `italic`, `underline`, `color`, `highlight`, `shd`).
+  - Chuẩn hoá kết quả qua `normalizeLines` và viết 6 tests trong `docx.test.ts` (đọc d1–d5 khớp `expected.json` + test `w:tab`/`w:br`/`w:shd`/`w:delText`).
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (80 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: không có
+- Còn tồn / cần reviewer xem: không có
