@@ -314,7 +314,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Làm: `nextReviewState(prev: ReviewState | undefined, ctx: { questionId; deckId }, isCorrect: boolean, now: number): ReviewState`. Test: chuỗi đúng lên tới box 5 rồi giữ; sai về box 1; dueAt theo đầu ngày địa phương; trường hợp gần nửa đêm.
   - Commit: `feat(study): add leitner scheduling (T5.3)`
 
-- [ ] **T5.4 — session.ts + attemptRepo**
+- [x] **T5.4 — session.ts + attemptRepo**
   - Đọc Spec: 8.3 (dòng Luyện tập)
   - Làm: `buildPracticeQueue(questions, { range?, shuffle, seed }): ID[]` (loại câu `needsReview`). `src/db/repositories/attemptRepo.ts`: `startAttempt`, `recordAnswer` (ghi AttemptAnswer + cập nhật ReviewState + `deck.lastStudiedAt` trong 1 transaction), `finishAttempt`. Test cả hai.
   - Commit: `feat(study): add practice session and attempt repository (T5.4)`

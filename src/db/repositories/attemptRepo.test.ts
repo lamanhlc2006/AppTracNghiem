@@ -1,0 +1,119 @@
+import 'fake-indexeddb/auto';
+import { afterEach, describe, expect, it } from 'vitest';
+import type { ParsedQuestion } from '../../import/types';
+import { db } from '../db';
+import {
+  finishAttempt,
+  getAttempt,
+  getAttemptAnswers,
+  recordAnswer,
+  startAttempt,
+} from './attemptRepo';
+import { createDeckFromParsed, getDeck } from './deckRepo';
+import { getQuestionsByDeck } from './questionRepo';
+
+afterEach(async () => {
+  await db.transaction(
+    'rw',
+    [db.decks, db.questions, db.attempts, db.attemptAnswers, db.reviewStates],
+    async () => {
+      await db.questions.clear();
+      await db.attempts.clear();
+      await db.attemptAnswers.clear();
+      await db.reviewStates.clear();
+      await db.decks.clear();
+    },
+  );
+});
+
+describe('attemptRepo', () => {
+  it('starts attempt, records answers updating ReviewState and deck.lastStudiedAt, and finishes attempt', async () => {
+    const sample: ParsedQuestion[] = [
+      {
+        sourceNumber: 1,
+        text: '1 + 1 = ?',
+        options: [
+          { label: 'A', text: '1', lockPosition: false },
+          { label: 'B', text: '2', lockPosition: false },
+        ],
+        correctLabels: ['B'],
+        type: 'single',
+        warnings: [],
+        lineRange: [0, 3],
+      },
+      {
+        sourceNumber: 2,
+        text: '2 + 2 = ?',
+        options: [
+          { label: 'A', text: '3', lockPosition: false },
+          { label: 'B', text: '4', lockPosition: false },
+        ],
+        correctLabels: ['B'],
+        type: 'single',
+        warnings: [],
+        lineRange: [4, 7],
+      },
+    ];
+
+    const deckId = await createDeckFromParsed('Toán', 'docx', undefined, sample);
+    const questions = await getQuestionsByDeck(deckId);
+    const q1 = questions[0]!;
+    const q2 = questions[1]!;
+
+    const startedAt = 1_700_000_000_000;
+    const attempt = await startAttempt({
+      deckId,
+      mode: 'practice',
+      total: 2,
+      settings: { shuffleQuestions: false, shuffleOptions: false },
+      startedAt,
+    });
+
+    await recordAnswer({
+      attemptId: attempt.id,
+      questionId: q1.id,
+      deckId,
+      selectedOptionIds: q1.correctOptionIds,
+      isCorrect: true,
+      timeMs: 2500,
+      now: startedAt + 3000,
+    });
+
+    await recordAnswer({
+      attemptId: attempt.id,
+      questionId: q2.id,
+      deckId,
+      selectedOptionIds: [q2.options[0]!.id],
+      isCorrect: false,
+      timeMs: 4000,
+      now: startedAt + 8000,
+    });
+
+    const finished = await finishAttempt(attempt.id, startedAt + 10_000);
+    expect(finished).toMatchObject({
+      id: attempt.id,
+      total: 2,
+      correct: 1,
+      durationSec: 10,
+      finishedAt: startedAt + 10_000,
+    });
+
+    const storedAttempt = await getAttempt(attempt.id);
+    expect(storedAttempt?.correct).toBe(1);
+
+    const answers = await getAttemptAnswers(attempt.id);
+    expect(answers).toHaveLength(2);
+    expect(answers[0]?.isCorrect).toBe(true);
+    expect(answers[1]?.isCorrect).toBe(false);
+
+    const rev1 = await db.reviewStates.get(q1.id);
+    const rev2 = await db.reviewStates.get(q2.id);
+    expect(rev1?.box).toBe(2);
+    expect(rev1?.timesCorrect).toBe(1);
+    expect(rev2?.box).toBe(1);
+    expect(rev2?.timesWrong).toBe(1);
+
+    const deck = await getDeck(deckId);
+    expect(deck?.lastStudiedAt).toBe(startedAt + 8000);
+  });
+});

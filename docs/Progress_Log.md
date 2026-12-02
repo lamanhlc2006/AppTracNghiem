@@ -427,3 +427,14 @@ PHASE 4 XONG — CHỜ REVIEW
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (136 passed) · build ✅
 - Quyết định riêng / lệch so với Spec: không có
 - Còn tồn / cần reviewer xem: không có
+
+### T5.4 — session.ts + attemptRepo — DONE
+- Ngày: 03/12/2026 00:09
+- File thay đổi: src/study/session.ts, src/study/session.test.ts, src/db/repositories/attemptRepo.ts, src/db/repositories/attemptRepo.test.ts
+- Đã làm:
+  - Tạo `buildPracticeQueue` trong `src/study/session.ts` hỗ trợ lọc khoảng 1-based, loại câu `needsReview`, và xáo trộn theo `seed`.
+  - Tạo `src/db/repositories/attemptRepo.ts` (`startAttempt`, `recordAnswer`, `finishAttempt`, `getAttempt`, `getAttemptAnswers`) cập nhật `AttemptAnswer`, `ReviewState`, `attempt.correct` và `deck.lastStudiedAt` trong một transaction.
+  - Viết 3 tests trong `session.test.ts` và 1 test transaction đầy đủ trong `attemptRepo.test.ts`.
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (140 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: không có
+- Còn tồn / cần reviewer xem: không có
