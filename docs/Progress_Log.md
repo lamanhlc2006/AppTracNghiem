@@ -7,7 +7,7 @@
 
 | Phase | Trạng thái | Review |
 |---|---|---|
-| 0 — Khởi tạo | Xong — chờ review | — |
+| 0 — Khởi tạo | Xong — chờ review | ĐẠT (02/12/2026) |
 | 1 — Parser lõi | Chưa bắt đầu | — |
 | 2 — Đọc DOCX | Chưa bắt đầu | — |
 | 3 — UI nhập tài liệu | Chưa bắt đầu | — |
