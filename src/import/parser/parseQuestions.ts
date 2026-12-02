@@ -201,17 +201,24 @@ function finalizeDrafts(
       }
     }
 
+    if (options.length < 2) {
+      addWarning(draft, 'TOO_FEW_OPTIONS');
+    }
+
     if (correctLabels.length > 0) {
       const optionLabels = new Set(options.map((o) => o.label));
       if (correctLabels.some((lbl) => !optionLabels.has(lbl))) {
         addWarning(draft, 'ANSWER_LABEL_NOT_FOUND');
       }
+    } else {
+      addWarning(draft, 'NO_CORRECT_ANSWER');
     }
 
     const question: ParsedQuestion = {
       text: draft.text.trim(),
       options: options.map(({ label, text, lockPosition }) => ({ label, text, lockPosition })),
       correctLabels,
+      type: correctLabels.length > 1 ? 'multi' : 'single',
       warnings: draft.warnings,
       lineRange: draft.lineRange,
     };
@@ -411,9 +418,14 @@ export function parseQuestions(rawLines: DocLine[], opts?: ParseOptions): ParseR
         if (pushSingleOption(current, line, optMatch)) {
           continue;
         }
-        const labelIdx = LABELS.indexOf(optMatch[2]!.toUpperCase());
-        if (labelIdx > current.options.length && labelIdx < maxOptions) {
-          addWarning(current, 'LABEL_GAP');
+        const optLabel = optMatch[2]!.toUpperCase();
+        if (current.options.some((o) => o.label === optLabel)) {
+          addWarning(current, 'DUPLICATE_LABEL');
+        } else {
+          const labelIdx = LABELS.indexOf(optLabel);
+          if (labelIdx > current.options.length && labelIdx < maxOptions) {
+            addWarning(current, 'LABEL_GAP');
+          }
         }
       }
 
@@ -455,7 +467,13 @@ export function parseQuestions(rawLines: DocLine[], opts?: ParseOptions): ParseR
   }
 
   const questions = finalizeDrafts(drafts, answerKeyResult.key, useFormatting);
-  const withAnswer = questions.filter((q) => q.correctLabels.length > 0).length;
+  const withAnswer = questions.filter((q) => {
+    if (q.correctLabels.length === 0) {
+      return false;
+    }
+    const optionLabels = new Set(q.options.map((o) => o.label));
+    return q.correctLabels.some((lbl) => optionLabels.has(lbl));
+  }).length;
   const needsReview = questions.filter((q) =>
     q.warnings.some((w) => REVIEW_WARNINGS.has(w)),
   ).length;

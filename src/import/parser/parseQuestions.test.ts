@@ -392,6 +392,9 @@ D. 6`);
     const result = parseQuestions(input);
     expect(result.questions[0]?.correctLabels).toEqual([]);
     expect(result.questions[0]?.correctSource).toBeUndefined();
+    expect(result.questions[0]?.warnings).toContain('NO_CORRECT_ANSWER');
+    expect(result.stats.needsReview).toBe(1);
+    expect(result.stats.withAnswer).toBe(0);
   });
 
   it('flags needsReview when 2 options are red in a document where most questions mark only 1', () => {
@@ -418,5 +421,99 @@ B. 2
     expect(result.questions[2]?.correctLabels).toEqual(['C']);
     expect(result.questions[3]?.warnings).toContain('AMBIGUOUS_FORMATTING');
     expect(result.stats.needsReview).toBe(1);
+  });
+
+  it('P8: parses 2 inline options per line across 2 lines into 4 options', () => {
+    const input = lines(`Câu 1: Chọn thành phố ở Việt Nam?
+A. Hà Nội   B. Huế
+C. Đà Nẵng   D. TP.HCM
+Đáp án: A`);
+
+    const result = parseQuestions(input);
+    expect(result.questions[0]?.options.map((o) => `${o.label}:${o.text}`)).toEqual([
+      'A:Hà Nội',
+      'B:Huế',
+      'C:Đà Nẵng',
+      'D:TP.HCM',
+    ]);
+  });
+
+  it('P11: sets type "multi" when answer line or star markers specify multiple answers', () => {
+    const input = lines(`Câu 1: Số nguyên tố?
+A. 2
+B. 4
+C. 5
+D. 6
+Đáp án: A, C
+
+Câu 2: Chọn nhiều bằng dấu sao?
+*A. Đúng 1
+B. Sai
+*C. Đúng 2
+D. Sai 2`);
+
+    const result = parseQuestions(input);
+    expect(result.questions[0]?.type).toBe('multi');
+    expect(result.questions[0]?.correctLabels).toEqual(['A', 'C']);
+    expect(result.questions[1]?.type).toBe('multi');
+    expect(result.questions[1]?.correctLabels).toEqual(['A', 'C']);
+    expect(result.questions[1]?.correctSource).toBe('star-marker');
+  });
+
+  it('P20: parses NFD Vietnamese text with non-breaking spaces end-to-end', () => {
+    const input = lines(
+      'Ca\u0302u\u00A01:\u00A0Thu\u0309\u00A0\u0111o\u0302?\nA.\u00A0Ha\u0300\u00A0No\u0323\u0302i\nB.\u00A0Hue\u0302\u0301\n\u0110a\u0301p\u00A0a\u0301n:\u00A0A',
+    );
+    const result = parseQuestions(input);
+    expect(result.questions).toHaveLength(1);
+    expect(result.questions[0]).toMatchObject({
+      sourceNumber: 1,
+      text: 'Thủ đô?',
+      correctLabels: ['A'],
+      type: 'single',
+    });
+  });
+
+  it('emits TOO_FEW_OPTIONS and DUPLICATE_LABEL warnings during validation', () => {
+    const input = lines(`Câu 1: Thiếu đáp án?
+A. Chỉ một đáp án
+Đáp án: A
+
+Câu 2: Trùng nhãn B?
+A. 1
+B. 2
+B. 2 bản sao
+C. 3
+Đáp án: C`);
+
+    const result = parseQuestions(input);
+    expect(result.questions[0]?.warnings).toContain('TOO_FEW_OPTIONS');
+    expect(result.questions[1]?.warnings).toContain('DUPLICATE_LABEL');
+    expect(result.stats).toEqual({
+      lines: input.length,
+      questions: 2,
+      withAnswer: 2,
+      needsReview: 1,
+    });
+  });
+
+  it('P24: parses 500 generated questions in under 1 second', () => {
+    const blocks: string[] = [];
+    for (let i = 1; i <= 500; i++) {
+      const answer = ['A', 'B', 'C', 'D'][i % 4]!;
+      blocks.push(
+        `Câu ${i}: Nội dung câu hỏi số ${i} với văn bản tiếng Việt?\nA. Đáp án A ${i}\nB. Đáp án B ${i}\nC. Đáp án C ${i}\nD. Đáp án D ${i}\nĐáp án: ${answer}`,
+      );
+    }
+    const input = lines(blocks.join('\n\n'));
+
+    const start = performance.now();
+    const result = parseQuestions(input);
+    const elapsedMs = performance.now() - start;
+
+    expect(result.questions).toHaveLength(500);
+    expect(result.stats.withAnswer).toBe(500);
+    expect(result.stats.needsReview).toBe(0);
+    expect(elapsedMs).toBeLessThan(1000);
   });
 });

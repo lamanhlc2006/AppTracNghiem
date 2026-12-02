@@ -193,7 +193,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Xong khi: test P4, P5, P6 + 1 test "2 đáp án cùng tô đỏ trong tài liệu mà đa số câu chỉ 1" → needsReview.
   - Commit: `feat(parser): infer answers from formatting (T1.9)`
 
-- [ ] **T1.10 — Nhiều đáp án, hậu kiểm, thống kê, hiệu năng**
+- [x] **T1.10 — Nhiều đáp án, hậu kiểm, thống kê, hiệu năng**
   - Đọc Spec: 7.3 bước 4, 6; test P11, P24
   - Làm: `type: 'multi'` khi > 1 đáp án; các cảnh báo `TOO_FEW_OPTIONS`, `DUPLICATE_LABEL`, `NO_CORRECT_ANSWER`; tính `needsReview`; `stats`. Test hiệu năng 500 câu sinh tự động < 1 giây.
   - Xong khi: **toàn bộ P1–P24** pass. Ghi vào log danh sách P-case đã có test.

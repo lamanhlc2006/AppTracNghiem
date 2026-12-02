@@ -8,7 +8,7 @@
 | Phase | Trạng thái | Review |
 |---|---|---|
 | 0 — Khởi tạo | Xong — chờ review | ĐẠT (02/12/2026) |
-| 1 — Parser lõi | Đang làm | — |
+| 1 — Parser lõi | Xong — chờ review | — |
 | 2 — Đọc DOCX | Chưa bắt đầu | — |
 | 3 — UI nhập tài liệu | Chưa bắt đầu | — |
 | 4 — Thư viện & bộ đề | Chưa bắt đầu | — |
@@ -223,3 +223,16 @@ PHASE 0 XONG — CHỜ REVIEW
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (60 passed) · build ✅
 - Quyết định riêng / lệch so với Spec: giữ hàm `splitInlineOptions` nguyên chữ ký cũ và tách thêm `splitInlineOptionsWithSpans` để cung cấp vị trí runs mà không phá test T1.4.
 - Còn tồn / cần reviewer xem: không có
+
+### T1.10 — Nhiều đáp án, hậu kiểm, thống kê, hiệu năng — DONE
+- Ngày: 02/12/2026 23:04
+- File thay đổi: src/import/types.ts, src/import/parser/parseQuestions.ts, src/import/parser/parseQuestions.test.ts
+- Đã làm:
+  - Bổ sung `type: 'single' | 'multi'` vào `ParsedQuestion` (`'multi'` khi `correctLabels.length > 1`).
+  - Bổ sung các cảnh báo hậu kiểm `TOO_FEW_OPTIONS`, `DUPLICATE_LABEL`, `NO_CORRECT_ANSWER`, tính `stats.withAnswer` (loại trường hợp không khớp nhãn nào) và `stats.needsReview`.
+  - Bổ sung test hiệu năng 500 câu (`< 1s`) và hoàn thiện toàn bộ 24 case Spec 13.2: P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11, P12, P13, P14, P15, P16, P17, P18, P19, P20, P21, P22, P23, P24.
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (65 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: bổ sung trường `type: 'single' | 'multi'` vào `ParsedQuestion` để đáp ứng trực tiếp Spec 13.2 P11 và yêu cầu T1.10.
+- Còn tồn / cần reviewer xem: không có
+
+PHASE 1 XONG — CHỜ REVIEW

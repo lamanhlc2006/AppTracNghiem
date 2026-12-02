@@ -22,6 +22,7 @@ export interface ParsedQuestion {
   options: { label: string; text: string; lockPosition: boolean }[];
   correctLabels: string[]; // ['B'] hoặc ['A','C']
   correctSource?: 'answer-line' | 'answer-key' | 'star-marker' | 'formatting';
+  type: 'single' | 'multi';
   explanation?: string;
   warnings: ParseWarningCode[];
   lineRange: [number, number];
