@@ -517,3 +517,57 @@ C. 3
     expect(elapsedMs).toBeLessThan(1000);
   });
 });
+
+describe('parseQuestions — review fixes (Phase 1)', () => {
+  const parse = (src: string) => parseQuestions(lines(src)).questions;
+
+  it('R-1.1: reads answer lines with trailing text, brackets, "là" and next-line answers', () => {
+    const cases: [string, string][] = [
+      ['Đáp án: A. Hà Nội', 'A'],
+      ['Đáp án: (B)', 'B'],
+      ['Đáp án đúng là B', 'B'],
+      ['Đáp án:\nB', 'B'],
+    ];
+    for (const [answer, expected] of cases) {
+      const [q] = parse(`Câu 1: Thủ đô?\nA. Hà Nội\nB. Huế\n${answer}`);
+      expect(q?.correctLabels, answer).toEqual([expected]);
+      expect(q?.options[1]?.text, answer).toBe('Huế');
+    }
+  });
+
+  it('R-1.1: an unreadable answer line is not glued onto the last option', () => {
+    const [q] = parse('Câu 1: X?\nA. 1\nB. 2\nĐáp án: 3');
+    expect(q?.options[1]?.text).toBe('2');
+    expect(q?.warnings).toContain('NO_CORRECT_ANSWER');
+  });
+
+  it('R-1.2: numbered instructions before the first question are not questions', () => {
+    const qs = parse(
+      'ĐỀ THI\n1. Thời gian 45 phút\n2. Không dùng tài liệu\nCâu 1: X?\nA. 1\nB. 2\nĐáp án: B',
+    );
+    expect(qs).toHaveLength(1);
+    expect(qs[0]?.text).toBe('X?');
+  });
+
+  it('R-1.3: splits inline options without a space after the dot', () => {
+    const [q] = parse('Câu 1: X?\nA.Hà Nội B.Huế C.Vinh D.Hội An\nĐáp án: A');
+    expect(q?.options.map((o) => o.text)).toEqual(['Hà Nội', 'Huế', 'Vinh', 'Hội An']);
+  });
+
+  it('R-1.4: reads lowercase and compact answer keys', () => {
+    for (const key of ['1.a 2.b', '1A2B']) {
+      const qs = parse(`Câu 1: X?\nA. 1\nB. 2\nCâu 2: Y?\nA. 1\nB. 2\nĐÁP ÁN\n${key}`);
+      expect(
+        qs.map((q) => q.correctLabels),
+        key,
+      ).toEqual([['A'], ['B']]);
+      expect(qs[1]?.options[1]?.text, key).toBe('2');
+    }
+  });
+
+  it('R-1.5: a section heading ends the current question', () => {
+    const qs = parse('Câu 1: X?\n*A. 1\nB. 2\nPHẦN II. TỰ LUẬN\nCâu 2: Y?\nA. 3\nB. 4\nĐáp án: A');
+    expect(qs[0]?.options[1]?.text).toBe('2');
+    expect(qs).toHaveLength(2);
+  });
+});

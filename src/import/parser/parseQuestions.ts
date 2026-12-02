@@ -14,12 +14,16 @@ import {
 } from './detectCorrect';
 import { normalizeLines } from './normalize';
 import {
+  ANSWER_EMPTY,
+  ANSWER_LETTERS_ONLY,
   ANSWER_LINE,
+  ANSWER_PREFIX,
   EXPLANATION_LINE,
   LOCK_POSITION,
   NUMBERED_START,
   OPTION_START,
   QUESTION_START,
+  SECTION_HEADING,
   STAR_SUFFIX,
 } from './patterns';
 import { splitInlineOptionsWithSpans } from './splitInlineOptions';
@@ -43,6 +47,10 @@ interface QuestionDraft {
   warnings: ParseWarningCode[];
   lineRange: [number, number];
   inExplanation: boolean;
+  /** Started by a bare number ("1. ...") rather than "Câu 1". */
+  fromNumbered: boolean;
+  /** Saw an empty "Đáp án:" line; the next line may hold the letters. */
+  awaitingAnswer: boolean;
 }
 
 const LABELS = 'ABCDEFGH';
@@ -249,6 +257,58 @@ export function parseQuestions(rawLines: DocLine[], opts?: ParseOptions): ParseR
   let current: QuestionDraft | null = null;
   let state: State = 'SEEK_QUESTION';
 
+  // A bare-number draft without any option is not a question (e.g. exam instructions
+  // "1. Thời gian làm bài 45 phút") -> drop it in auto mode.
+  const pushDraft = (draft: QuestionDraft): void => {
+    if (allowNumbered === 'auto' && draft.fromNumbered && draft.options.length === 0) {
+      return;
+    }
+    drafts.push(draft);
+  };
+
+  /**
+   * Handle answer markers and section headings while in IN_OPTIONS / AFTER_OPTIONS.
+   * Returns true when the line was consumed.
+   */
+  const handleAnswerOrBoundary = (draft: QuestionDraft, line: DocLine): boolean => {
+    if (draft.awaitingAnswer) {
+      draft.awaitingAnswer = false;
+      const letters = ANSWER_LETTERS_ONLY.exec(line.text);
+      if (letters) {
+        draft.answerLineLabels = extractAnswerLabels(letters[1] ?? '');
+        draft.lineRange[1] = line.index;
+        return true;
+      }
+    }
+
+    const ansMatch = ANSWER_LINE.exec(line.text);
+    if (ansMatch) {
+      draft.answerLineLabels = extractAnswerLabels(ansMatch[1] ?? '');
+      draft.inExplanation = false;
+      draft.lineRange[1] = line.index;
+      state = 'AFTER_OPTIONS';
+      return true;
+    }
+
+    if (ANSWER_PREFIX.test(line.text)) {
+      // "Đáp án:" (answer on the next line) or an answer we cannot read:
+      // never glue it onto the last option.
+      draft.awaitingAnswer = ANSWER_EMPTY.test(line.text);
+      draft.inExplanation = false;
+      draft.lineRange[1] = line.index;
+      state = 'AFTER_OPTIONS';
+      return true;
+    }
+
+    if (SECTION_HEADING.test(line.text)) {
+      draft.inExplanation = false;
+      state = 'SEEK_QUESTION';
+      return true;
+    }
+
+    return false;
+  };
+
   const canStartNumbered = (num: number): boolean => {
     if (allowNumbered === false) {
       return false;
@@ -348,7 +408,7 @@ export function parseQuestions(rawLines: DocLine[], opts?: ParseOptions): ParseR
         });
       }
       if (current) {
-        drafts.push(current);
+        pushDraft(current);
       }
       const rest = (headerMatch[2] ?? '').trim();
       current = {
@@ -358,6 +418,8 @@ export function parseQuestions(rawLines: DocLine[], opts?: ParseOptions): ParseR
         warnings: [],
         lineRange: [line.index, line.index],
         inExplanation: false,
+        fromNumbered: !qMatch,
+        awaitingAnswer: false,
       };
       state = 'IN_QUESTION_TEXT';
       if (rest) {
@@ -390,16 +452,11 @@ export function parseQuestions(rawLines: DocLine[], opts?: ParseOptions): ParseR
       continue;
     }
 
-    if (state === 'IN_OPTIONS') {
-      const ansMatch = ANSWER_LINE.exec(line.text);
-      if (ansMatch) {
-        current.answerLineLabels = extractAnswerLabels(ansMatch[1] ?? '');
-        current.lineRange[1] = line.index;
-        current.inExplanation = false;
-        state = 'AFTER_OPTIONS';
-        continue;
-      }
+    if (handleAnswerOrBoundary(current, line)) {
+      continue;
+    }
 
+    if (state === 'IN_OPTIONS') {
       const expMatch = EXPLANATION_LINE.exec(line.text);
       if (expMatch) {
         current.explanation = (expMatch[1] ?? '').trim();
@@ -439,14 +496,6 @@ export function parseQuestions(rawLines: DocLine[], opts?: ParseOptions): ParseR
     }
 
     // AFTER_OPTIONS
-    const ansMatch = ANSWER_LINE.exec(line.text);
-    if (ansMatch) {
-      current.answerLineLabels = extractAnswerLabels(ansMatch[1] ?? '');
-      current.inExplanation = false;
-      current.lineRange[1] = line.index;
-      continue;
-    }
-
     const expMatch = EXPLANATION_LINE.exec(line.text);
     if (expMatch) {
       const body = (expMatch[1] ?? '').trim();
@@ -463,7 +512,7 @@ export function parseQuestions(rawLines: DocLine[], opts?: ParseOptions): ParseR
   }
 
   if (current) {
-    drafts.push(current);
+    pushDraft(current);
   }
 
   const questions = finalizeDrafts(drafts, answerKeyResult.key, useFormatting);

@@ -464,6 +464,8 @@ STAR_SUFFIX      = /\s*\(\*\)\s*$|\s+\*\s*$/u
 LOCK_POSITION    = /^(?:tất\s*cả|cả\s+[A-H]\s*(?:,\s*[A-H]\s*)*(?:và|,)\s*[A-H]|không\s*(?:có\s*)?(?:đáp\s*án|phương\s*án)\s*nào|all\s+of\s+the\s+above|none\s+of\s+the\s+above|both\s+[A-H]\s+and\s+[A-H])/iu
 ```
 > Agent được phép tinh chỉnh regex, nhưng **mỗi thay đổi phải kèm test case** trong `patterns.test.ts`.
+>
+> **Cập nhật sau review Phase 1 (02/12/2026):** `src/import/parser/patterns.ts` là nguồn chuẩn. Đã nới `ANSWER_LINE` (cho phép chữ phía sau, ngoặc, "là"), `INLINE_OPTION` (không cần khoảng trắng sau dấu chấm), `ANSWER_KEY_PAIR` (chữ thường, dạng liền "1A2B") và thêm `ANSWER_PREFIX`, `ANSWER_EMPTY`, `ANSWER_LETTERS_ONLY`, `SECTION_HEADING`.
 
 ### 7.3 Thuật toán (máy trạng thái)
 Trạng thái: `SEEK_QUESTION` → `IN_QUESTION_TEXT` → `IN_OPTIONS` → `AFTER_OPTIONS` (đáp án / giải thích) → quay lại.

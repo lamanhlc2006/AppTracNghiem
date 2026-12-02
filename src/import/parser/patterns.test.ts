@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
   ANSWER_KEY_HEADER,
+  ANSWER_EMPTY,
   ANSWER_KEY_PAIR,
+  ANSWER_LETTERS_ONLY,
   ANSWER_LINE,
+  ANSWER_PREFIX,
   EXPLANATION_LINE,
   INLINE_OPTION,
   LOCK_POSITION,
   NUMBERED_START,
   OPTION_START,
   QUESTION_START,
+  SECTION_HEADING,
   STAR_SUFFIX,
 } from './patterns';
 
@@ -87,7 +91,40 @@ describe('parser regex patterns', () => {
     expect(line3).toEqual(['C', 'D']);
 
     expect([...'Không có nhãn nào ở đây'.matchAll(INLINE_OPTION)]).toHaveLength(0);
-    expect([...'Chữ A.không cách'.matchAll(INLINE_OPTION)]).toHaveLength(0);
+    // Thiếu khoảng trắng sau dấu chấm vẫn nhận nhãn (R-1.3); một nhãn lẻ không đủ để tách
+    // vì splitInlineOptions cần >= 2 nhãn liên tiếp.
+    const line4 = [...'A.Hà Nội B.Huế C.Vinh'.matchAll(INLINE_OPTION)].map((m) => m[2]);
+    expect(line4).toEqual(['A', 'B', 'C']);
+    expect([...'TP.HCM là thành phố'.matchAll(INLINE_OPTION)]).toHaveLength(0);
+  });
+
+  it('ANSWER_LINE accepts trailing text, brackets and "là" (R-1.1)', () => {
+    expect(ANSWER_LINE.exec('Đáp án: A. Hà Nội')?.[1]).toBe('A');
+    expect(ANSWER_LINE.exec('Đáp án: (B)')?.[1]).toBe('B');
+    expect(ANSWER_LINE.exec('Đáp án đúng là C')?.[1]).toBe('C');
+    expect(ANSWER_LINE.exec('ĐÁP ÁN: D')?.[1]).toBe('D');
+    expect(ANSWER_LINE.test('Đáp án: Hà Nội')).toBe(false);
+    expect(ANSWER_LINE.test('Đa dạng sinh học')).toBe(false);
+  });
+
+  it('ANSWER_PREFIX / ANSWER_EMPTY / ANSWER_LETTERS_ONLY / SECTION_HEADING (R-1.1, R-1.5)', () => {
+    expect(ANSWER_PREFIX.test('Đáp án: 3')).toBe(true);
+    expect(ANSWER_PREFIX.test('Đáp ánh sáng')).toBe(false);
+    expect(ANSWER_EMPTY.test('Đáp án:')).toBe(true);
+    expect(ANSWER_EMPTY.test('Đáp án: B')).toBe(false);
+    expect(ANSWER_LETTERS_ONLY.exec('(B)')?.[1]).toBe('B');
+    expect(ANSWER_LETTERS_ONLY.exec('A, C')?.[1]).toBe('A, C');
+    expect(ANSWER_LETTERS_ONLY.test('Bạn')).toBe(false);
+    expect(SECTION_HEADING.test('PHẦN II. TỰ LUẬN')).toBe(true);
+    expect(SECTION_HEADING.test('Part 2: Reading')).toBe(true);
+    expect(SECTION_HEADING.test('Phần lớn học sinh')).toBe(false);
+  });
+
+  it('ANSWER_KEY_PAIR accepts lowercase and compact pairs (R-1.4)', () => {
+    const pairs = (s: string) => [...s.matchAll(ANSWER_KEY_PAIR)].map((m) => `${m[1]}${m[2]}`);
+    expect(pairs('1.a 2.b')).toEqual(['1a', '2b']);
+    expect(pairs('1A2B3C')).toEqual(['1A', '2B', '3C']);
+    expect(pairs('2 bài')).toEqual([]);
   });
 
   it('ANSWER_LINE matches single and multi answer lines and rejects others', () => {
