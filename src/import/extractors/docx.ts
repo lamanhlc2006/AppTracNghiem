@@ -1,6 +1,7 @@
 import JSZip from 'jszip';
 import { normalizeLines } from '../parser/normalize';
 import type { DocLine, TextRun } from '../types';
+import { buildNumbering, type NumberingResolver } from './docxNumbering';
 
 export const W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 export const M_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/math';
@@ -118,8 +119,29 @@ function parseRPr(rPr: Element | null): RunStyle {
   return style;
 }
 
-function buildStyleMap(stylesXml: Document | null): Map<string, RunStyle> {
-  const map = new Map<string, RunStyle>();
+interface StyleEntry {
+  runStyle: RunStyle;
+  numPr?: { numId?: string; ilvl?: number };
+}
+
+function parseNumPr(pPr: Element | null): { numId?: string; ilvl?: number } | undefined {
+  if (!pPr) {
+    return undefined;
+  }
+  const numPr = findDirectChild(pPr, W_NS, 'numPr');
+  if (!numPr) {
+    return undefined;
+  }
+  const numIdEl = findDirectChild(numPr, W_NS, 'numId');
+  const ilvlEl = findDirectChild(numPr, W_NS, 'ilvl');
+  const numId = numIdEl ? (getWAttr(numIdEl, 'val') ?? undefined) : undefined;
+  const ilvlRaw = ilvlEl ? getWAttr(ilvlEl, 'val') : null;
+  const ilvl = ilvlRaw !== null && !Number.isNaN(Number(ilvlRaw)) ? Number(ilvlRaw) : undefined;
+  return { numId, ilvl };
+}
+
+function buildStyleMap(stylesXml: Document | null): Map<string, StyleEntry> {
+  const map = new Map<string, StyleEntry>();
   if (!stylesXml) {
     return map;
   }
@@ -131,8 +153,13 @@ function buildStyleMap(stylesXml: Document | null): Map<string, RunStyle> {
       continue;
     }
     const rPr = findDirectChild(el, W_NS, 'rPr');
-    if (rPr) {
-      map.set(styleId, parseRPr(rPr));
+    const pPr = findDirectChild(el, W_NS, 'pPr');
+    const numPr = parseNumPr(pPr);
+    if (rPr || numPr) {
+      map.set(styleId, {
+        runStyle: parseRPr(rPr),
+        numPr,
+      });
     }
   }
   return map;
@@ -187,7 +214,8 @@ function containsImageNode(el: Element): boolean {
 }
 
 interface ExtractContext {
-  styleMap: Map<string, RunStyle>;
+  styleMap: Map<string, StyleEntry>;
+  numbering: NumberingResolver;
   rawLines: DocLine[];
   flags: DocxExtractFlags;
   nextIndex: () => number;
@@ -201,9 +229,18 @@ function extractParagraph(
   const pPr = findDirectChild(pEl, W_NS, 'pPr');
   const pStyleEl = pPr ? findDirectChild(pPr, W_NS, 'pStyle') : null;
   const pStyleId = pStyleEl ? getWAttr(pStyleEl, 'val') : null;
-  const pStyle = pStyleId ? ctx.styleMap.get(pStyleId) : undefined;
+  const pStyleEntry = pStyleId ? ctx.styleMap.get(pStyleId) : undefined;
+  const pStyle = pStyleEntry?.runStyle;
 
-  let currentRuns: TextRun[] = [];
+  const directNumPr = parseNumPr(pPr);
+  const styleNumPr = pStyleEntry?.numPr;
+  const effectiveNumId = directNumPr?.numId ?? styleNumPr?.numId;
+  const effectiveIlvl = directNumPr?.ilvl ?? styleNumPr?.ilvl ?? 0;
+  const numberingPrefix = effectiveNumId
+    ? ctx.numbering.nextLabel(effectiveNumId, effectiveIlvl)
+    : null;
+
+  let currentRuns: TextRun[] = numberingPrefix ? [{ text: `${numberingPrefix} ` }] : [];
   let hasImage = false;
   let hasEquation = false;
 
@@ -234,7 +271,7 @@ function extractParagraph(
     const rPr = findDirectChild(rEl, W_NS, 'rPr');
     const rStyleEl = rPr ? findDirectChild(rPr, W_NS, 'rStyle') : null;
     const rStyleId = rStyleEl ? getWAttr(rStyleEl, 'val') : null;
-    const rStyle = rStyleId ? ctx.styleMap.get(rStyleId) : undefined;
+    const rStyle = rStyleId ? ctx.styleMap.get(rStyleId)?.runStyle : undefined;
     const directStyle = parseRPr(rPr);
     const style = mergeStyles(pStyle, rStyle, directStyle);
 
@@ -345,6 +382,10 @@ export async function extractDocx(data: ArrayBuffer): Promise<DocxExtractResult>
   const stylesXml = stylesFile ? parseXml(await stylesFile.async('string')) : null;
   const styleMap = buildStyleMap(stylesXml);
 
+  const numberingFile = zip.file('word/numbering.xml');
+  const numberingXml = numberingFile ? parseXml(await numberingFile.async('string')) : null;
+  const numbering = buildNumbering(numberingXml);
+
   const body = docXml.getElementsByTagNameNS(W_NS, 'body')[0];
   if (!body) {
     throw new Error('Missing w:body in word/document.xml');
@@ -356,6 +397,7 @@ export async function extractDocx(data: ArrayBuffer): Promise<DocxExtractResult>
 
   extractBlockContainer(body, {
     styleMap,
+    numbering,
     rawLines,
     flags,
     nextIndex: () => lineCounter++,

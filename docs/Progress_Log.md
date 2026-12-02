@@ -268,3 +268,14 @@ PHASE 1 XONG — CHỜ REVIEW
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (83 passed) · build ✅
 - Quyết định riêng / lệch so với Spec: không có
 - Còn tồn / cần reviewer xem: không có
+
+### T2.4 — Auto-numbering của Word — DONE
+- Ngày: 02/12/2026 23:21
+- File thay đổi: src/import/extractors/docxNumbering.ts, src/import/extractors/docxNumbering.test.ts, src/import/extractors/docx.ts, src/import/extractors/docx.test.ts, tests/fixtures/generate.ts, tests/fixtures/expected.json, tests/fixtures/d6-numbering.docx
+- Đã làm:
+  - Tạo `buildNumbering` và `nextLabel(numId, ilvl)` trong `src/import/extractors/docxNumbering.ts` hỗ trợ `decimal`, `upperLetter`, `lowerLetter`, `upperRoman`, `lowerRoman`, `bullet`, `lvlText` (`%1..%9`), reset level con (`lvlRestart`), `lvlOverride`/`startOverride`.
+  - Tích hợp `buildNumbering` vào `extractDocx` (đọc `word/numbering.xml` và hỗ trợ `w:numPr` trực tiếp hoặc từ `pStyle`) và chèn nhãn vào đầu đoạn.
+  - Bổ sung `d6-numbering.docx` vào `tests/fixtures/generate.ts` và thêm 4 unit tests trong `docxNumbering.test.ts` + test D6 trong `docx.test.ts`.
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (88 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: không có
+- Còn tồn / cần reviewer xem: không có

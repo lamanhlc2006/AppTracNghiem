@@ -30,6 +30,7 @@ describe('extractDocx', () => {
     'd3-underline.docx',
     'd4-red.docx',
     'd5-highlight.docx',
+    'd6-numbering.docx',
   ])('extracts and parses %s matching expected.json', async (fileName) => {
     const expectedAll = await loadExpected();
     const expected = expectedAll[fileName]!;

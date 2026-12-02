@@ -2,8 +2,10 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  AlignmentType,
   Document,
   ImageRun,
+  LevelFormat,
   Packer,
   Paragraph,
   Table,
@@ -191,6 +193,60 @@ function makeImageDoc(questions: SampleQuestion[]): Document {
   return new Document({ sections: [{ children }] });
 }
 
+function makeNumberingDoc(questions: SampleQuestion[]): Document {
+  const children: Paragraph[] = [];
+
+  questions.forEach((q, qIdx) => {
+    children.push(
+      new Paragraph({
+        text: q.text,
+        numbering: { reference: 'question-num', level: 0 },
+      }),
+    );
+
+    q.options.forEach((optText) => {
+      children.push(
+        new Paragraph({
+          text: optText,
+          numbering: { reference: 'option-num', level: 0, instance: qIdx + 1 },
+        }),
+      );
+    });
+
+    children.push(new Paragraph({ text: `Đáp án: ${LABELS[q.correctIndex]}` }));
+  });
+
+  return new Document({
+    numbering: {
+      config: [
+        {
+          reference: 'question-num',
+          levels: [
+            {
+              level: 0,
+              format: LevelFormat.DECIMAL,
+              text: 'Câu %1:',
+              alignment: AlignmentType.LEFT,
+            },
+          ],
+        },
+        {
+          reference: 'option-num',
+          levels: [
+            {
+              level: 0,
+              format: LevelFormat.UPPER_LETTER,
+              text: '%1.',
+              alignment: AlignmentType.LEFT,
+            },
+          ],
+        },
+      ],
+    },
+    sections: [{ children }],
+  });
+}
+
 async function main(): Promise<void> {
   const outDir = path.dirname(fileURLToPath(import.meta.url));
   await mkdir(outDir, { recursive: true });
@@ -204,6 +260,7 @@ async function main(): Promise<void> {
     { fileName: 'd3-underline.docx', doc: makeFormattingDoc(q4, 'underline'), questions: q4 },
     { fileName: 'd4-red.docx', doc: makeFormattingDoc(q4, 'red'), questions: q4 },
     { fileName: 'd5-highlight.docx', doc: makeFormattingDoc(q4, 'highlight'), questions: q4 },
+    { fileName: 'd6-numbering.docx', doc: makeNumberingDoc(q4), questions: q4 },
     { fileName: 'd7-answer-table.docx', doc: makeAnswerTableDoc(q4), questions: q4 },
     { fileName: 'd8-image.docx', doc: makeImageDoc(q3), questions: q3 },
   ];

@@ -222,7 +222,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Xong khi: test d7, d8 đúng expected; d8 có cảnh báo `HAS_IMAGE`.
   - Commit: `feat(docx): support tables, images and content controls (T2.3)`
 
-- [ ] **T2.4 — Auto-numbering của Word**
+- [x] **T2.4 — Auto-numbering của Word**
   - Đọc Spec: 6.2 bước 5
   - Làm: thêm vào generator `d6-numbering.docx` (câu hỏi dùng numbering `"Câu %1:"` decimal; đáp án dùng numbering upperLetter `"%1."`, mỗi câu bắt đầu lại từ A). `src/import/extractors/docxNumbering.ts`: `buildNumbering(numberingXml: Document | null)` + `nextLabel(numId, ilvl): string | null`. Tích hợp vào `extractDocx`.
   - Xong khi: test đơn vị cho `docxNumbering` (decimal, upperLetter, lowerLetter, restart level con, startOverride) + d6 parse đúng.
