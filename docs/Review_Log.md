@@ -40,3 +40,28 @@ Mẫu một lần review:
 - Các biến màu `--color-*` trong `index.css` hiện chưa dùng tới; hoặc dùng thống nhất ở các phase sau, hoặc bỏ đi để tránh hai hệ màu song song.
 
 **→ Được phép bắt đầu Phase 1 (T1.1).**
+
+## Review Phase 1 — 02/12/2026
+- Kết quả: **ĐẠT** (reviewer đã tự sửa 5 lỗi bên dưới)
+- Đã kiểm tra:
+  - 10 commit T1.1–T1.10: đúng 1 task/commit, có mã task, không nhắc tới AI.
+  - `npm ci` → lint ✅ · typecheck ✅ · test ✅ (65/65) · build ✅; đủ test P1–P24, có test hiệu năng 500 câu.
+  - Đọc toàn bộ `parseQuestions.ts`, `answerKey.ts`, `detectCorrect.ts`, `splitInlineOptions.ts`, `patterns.ts`: cấu trúc rõ ràng, đúng máy trạng thái và thứ tự ưu tiên nguồn đáp án ở Spec 7.3.
+  - Chạy thêm 18 tình huống đề thực tế ngoài bộ P-case để dò lỗi.
+
+### Cần sửa (reviewer đã sửa ở d1b5fd9)
+- [x] R-1.1 — Dòng đáp án quá chặt: `Đáp án: A. Hà Nội`, `Đáp án: (B)`, `Đáp án đúng là B`, `Đáp án:` (đáp án ở dòng sau) đều không nhận, **và dòng đó bị nối vào nội dung đáp án cuối** (vd đáp án B thành "Huế
+Đáp án: A. Hà Nội"). → Nới `ANSWER_LINE`; thêm `ANSWER_PREFIX` (dòng bắt đầu "Đáp án" luôn kết thúc phần đáp án, không bao giờ nối vào option), `ANSWER_EMPTY` + `ANSWER_LETTERS_ONLY` (đọc đáp án ở dòng kế) — đã sửa ở d1b5fd9
+- [x] R-1.2 — Đề có phần hướng dẫn đánh số trước câu 1 (`1. Thời gian 45 phút`) sinh ra một "câu hỏi" rác không có đáp án. → Ở chế độ `auto`, câu bắt đầu bằng số trần mà không có đáp án nào sẽ bị bỏ — đã sửa ở d1b5fd9
+- [x] R-1.3 — Đáp án cùng dòng không có khoảng trắng sau dấu chấm (`A.Hà Nội B.Huế C.Vinh D.Hội An`) bị gộp hết vào đáp án A. → `INLINE_OPTION` không bắt buộc khoảng trắng (vẫn cần ≥ 2 nhãn liên tiếp mới tách) — đã sửa ở d1b5fd9
+- [x] R-1.4 — Bảng đáp án chữ thường (`1.a 2.b`) hoặc viết liền (`1A2B`) không nhận; khi đó cả dòng "ĐÁP ÁN" + bảng bị nối vào đáp án cuối của câu cuối. → Sửa `ANSWER_KEY_PAIR`; dòng "ĐÁP ÁN" không đọc được giờ cũng không bị nối vào option (nhờ R-1.1) — đã sửa ở d1b5fd9
+- [x] R-1.5 — Tiêu đề phần (`PHẦN II. TỰ LUẬN`) bị nối vào đáp án cuối của câu trước. → Thêm `SECTION_HEADING`, gặp là kết thúc câu hiện tại — đã sửa ở d1b5fd9
+
+Mỗi mục có test hồi quy trong `parseQuestions.test.ts` (nhóm "review fixes") và `patterns.test.ts`. Tổng test: 74/74. Spec 7.2 đã ghi chú `patterns.ts` là nguồn chuẩn.
+
+### Nên cải thiện (không bắt buộc)
+- Đáp án cùng dòng dạng chữ thường (`a) x   b) y`) chưa tách được — chỉ nhận chữ in hoa. Có thể bổ sung khi gặp đề thật như vậy.
+- Câu tự luận (không có đáp án) vẫn được giữ với cảnh báo `TOO_FEW_OPTIONS` — hợp lý, người dùng loại ở màn Preview (T3.4).
+- Ở Phase 2, nhớ thử parser với **file Word thật** của người dùng, không chỉ fixture tự sinh.
+
+**→ Được phép bắt đầu Phase 2 (T2.1).**
