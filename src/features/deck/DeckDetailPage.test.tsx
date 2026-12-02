@@ -74,11 +74,12 @@ describe('DeckDetailPage', () => {
       expect(screen.getByRole('heading', { name: 'Địa lý' })).toBeInTheDocument();
     });
 
-    // Practice mode is active while upcoming modes stay disabled
+    // Practice & Exam modes are active while upcoming modes stay disabled
     const practiceBtn = screen.getByRole('button', { name: /Luyện tập/ });
     expect(practiceBtn).toBeEnabled();
     expect(screen.getByText(/Bỏ qua 1 câu cần kiểm tra/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Thi thử/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Thi thử/ })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /Ôn câu sai/ })).toBeDisabled();
 
     // Accent-insensitive search ("thu do" matches "Thủ đô")
     const searchInput = screen.getByLabelText(STRINGS.deckDetail.searchAriaLabel);
@@ -309,6 +310,59 @@ describe('DeckDetailPage', () => {
 
     const practiceBtn = await screen.findByRole('button', { name: /Luyện tập/ });
     expect(practiceBtn).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Thi thử/ })).toBeDisabled();
     expect(screen.getByText(STRINGS.deckDetail.practiceNoValidQuestions)).toBeInTheDocument();
+  });
+
+  it('opens exam setup dialog from deck page and creates exam attempt with random N-question queue', async () => {
+    const sample: ParsedQuestion[] = Array.from({ length: 5 }, (_, idx) => {
+      const n = idx + 1;
+      return {
+        sourceNumber: n,
+        text: `Câu thi ${n}?`,
+        options: [
+          { label: 'A', text: 'Đúng', lockPosition: false },
+          { label: 'B', text: 'Sai', lockPosition: false },
+        ],
+        correctLabels: ['A'],
+        type: 'single',
+        warnings: [],
+        lineRange: [idx * 3, idx * 3 + 2],
+      };
+    });
+    const deckId = await createDeckFromParsed('Đề thi thử', 'docx', 'thi.docx', sample);
+    renderDeckDetail(deckId);
+
+    const examBtn = await screen.findByRole('button', { name: /Thi thử/ });
+    expect(examBtn).toBeEnabled();
+    fireEvent.click(examBtn);
+
+    const dialog = await screen.findByRole('dialog');
+    const countInput = within(dialog).getByLabelText(STRINGS.examSetup.countLabel);
+    const timeInput = within(dialog).getByLabelText(STRINGS.examSetup.timeLabel);
+    fireEvent.change(countInput, { target: { value: '3' } });
+    fireEvent.change(timeInput, { target: { value: '20' } });
+
+    fireEvent.click(within(dialog).getByRole('button', { name: STRINGS.examSetup.startButton }));
+
+    await waitFor(() => {
+      expect(screen.getByText('StudyScreen')).toBeInTheDocument();
+    });
+
+    const attempts = await db.attempts.where('deckId').equals(deckId).toArray();
+    expect(attempts).toHaveLength(1);
+    expect(attempts[0]).toMatchObject({
+      mode: 'exam',
+      total: 3,
+      cursor: 0,
+      settings: {
+        shuffleQuestions: true,
+        shuffleOptions: true,
+        count: 3,
+        timeLimitSec: 1200,
+      },
+    });
+    expect(attempts[0]?.queue).toHaveLength(3);
+    expect(typeof attempts[0]?.seed).toBe('number');
   });
 });

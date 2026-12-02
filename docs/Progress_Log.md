@@ -13,7 +13,7 @@
 | 3 — UI nhập tài liệu | Xong — chờ review | ĐẠT (02/12/2026) |
 | 4 — Thư viện & bộ đề | Xong — chờ review | ĐẠT (02/12/2026) |
 | 5 — Luyện tập | Xong — chờ review | ĐẠT (03/12/2026) |
-| 6 — Thi thử | Chưa bắt đầu | — |
+| 6 — Thi thử | Đang làm | — |
 | 7 — Chế độ ôn | Chưa bắt đầu | — |
 | 8 — Thống kê | Chưa bắt đầu | — |
 | 9 — Cài đặt & Sao lưu | Chưa bắt đầu | — |
@@ -471,3 +471,15 @@ PHASE 4 XONG — CHỜ REVIEW
 - **Kiểm tra:** `npm run lint`, `npm run typecheck`, `npm test` (28 file, 152 test passed), `npm run build` và kiểm tra lõi thuần khiết (`src/study`, `src/import`) đều PASS.
 
 PHASE 5 XONG — CHỜ REVIEW
+
+### T6.1 — Cấu hình bài thi — DONE
+- Ngày: 03/12/2026 00:41
+- File thay đổi: src/study/session.ts, src/study/session.test.ts, src/lib/strings.ts, src/features/exam/ExamSetupDialog.tsx, src/features/exam/ExamSetupDialog.test.tsx, src/features/practice/StudyModesPanel.tsx, src/features/deck/DeckDetailPage.test.tsx
+- Đã làm:
+  - Thêm hàm thuần `buildExamQueue` vào `src/study/session.ts` lọc bỏ `needsReview === 1`, xáo ngẫu nhiên theo `seed` (khi bật) rồi cắt tối đa `count` câu hợp lệ.
+  - Tạo modal `ExamSetupDialog` (`src/features/exam/ExamSetupDialog.tsx`) cấu hình số câu (mặc định `exam.defaultCount` kẹp tối đa bằng số câu hợp lệ), thời gian phút (`0` = không giới hạn), xáo câu, xáo đáp án và validate đầu vào.
+  - Bật nút **Thi thử** trên `StudyModesPanel` (`DeckDetailPage`) để mở modal, tạo `Attempt` mode `exam` kèm `queue`, `seed`, `cursor: 0`, `count`, `timeLimitSec` (khi > 0 phút) với khoá đồng bộ `useRef`, lưu vào store và chuyển tới `#/study/:attemptId`.
+  - Bổ sung chuỗi UI vào `src/lib/strings.ts` và thêm test cho `buildExamQueue`, `ExamSetupDialog` và `DeckDetailPage`.
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (29 files / 157 passed) · build ✅ · pure core check ✅
+- Quyết định riêng / lệch so với Spec: tách modal cấu hình thành `ExamSetupDialog` riêng trong `src/features/exam/` để giữ `StudyModesPanel` gọn và dễ tái sử dụng.
+- Còn tồn / cần reviewer xem: màn làm bài thi timed & bảng điều hướng khi mở `#/study/:attemptId` với mode `exam` sẽ được triển khai ở T6.2.

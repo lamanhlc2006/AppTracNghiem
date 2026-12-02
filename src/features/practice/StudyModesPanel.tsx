@@ -1,15 +1,20 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
   closeAbandonedAttempt,
   getUnfinishedPracticeAttempt,
   startAttempt,
 } from '../../db/repositories/attemptRepo';
-import { getAllSettings } from '../../db/repositories/settingsRepo';
+import {
+  DEFAULT_SETTINGS,
+  getAllSettings,
+  type AppSettings,
+} from '../../db/repositories/settingsRepo';
 import type { Attempt, ID, Question } from '../../db/types';
 import { STRINGS } from '../../lib/strings';
-import { buildPracticeQueue } from '../../study/session';
+import { buildExamQueue, buildPracticeQueue } from '../../study/session';
+import { ExamSetupDialog, type ExamConfig } from '../exam/ExamSetupDialog';
 import { useStudySessionStore } from './studySessionStore';
 
 export interface StudyModesPanelProps {
@@ -34,19 +39,25 @@ export function StudyModesPanel({ deckId, questions, counts }: StudyModesPanelPr
 
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
+  const [examDialogOpen, setExamDialogOpen] = useState(false);
+  const [examDefaults, setExamDefaults] = useState<AppSettings>(DEFAULT_SETTINGS);
+  const [examSubmitting, setExamSubmitting] = useState(false);
+  const [examError, setExamError] = useState<string | null>(null);
+
+  const startLockRef = useRef(false);
 
   const validCount = Math.max(0, counts.all - counts.needsReview);
   const disabledModes = [
-    STRINGS.deckDetail.modes.exam,
     STRINGS.deckDetail.modes.wrong,
     STRINGS.deckDetail.modes.srs,
     STRINGS.deckDetail.modes.bookmark,
   ];
 
   const startFreshPractice = async (attemptToClose?: Attempt) => {
-    if (starting || validCount === 0) {
+    if (startLockRef.current || starting || validCount === 0) {
       return;
     }
+    startLockRef.current = true;
     setStarting(true);
     setStartError(null);
     try {
@@ -88,6 +99,7 @@ export function StudyModesPanel({ deckId, questions, counts }: StudyModesPanelPr
     } catch {
       setStartError(STRINGS.deckDetail.practiceStartFailed);
     } finally {
+      startLockRef.current = false;
       setStarting(false);
     }
   };
@@ -106,6 +118,73 @@ export function StudyModesPanel({ deckId, questions, counts }: StudyModesPanelPr
       });
     }
     navigate(`/study/${attempt.id}`);
+  };
+
+  const handleOpenExamSetup = async () => {
+    if (validCount === 0 || starting || examDialogOpen) {
+      return;
+    }
+    setExamError(null);
+    try {
+      const appSettings = await getAllSettings();
+      setExamDefaults(appSettings);
+    } catch {
+      setExamDefaults(DEFAULT_SETTINGS);
+    }
+    setExamDialogOpen(true);
+  };
+
+  const handleStartExam = async (config: ExamConfig) => {
+    if (startLockRef.current || examSubmitting || validCount === 0) {
+      return;
+    }
+    startLockRef.current = true;
+    setExamSubmitting(true);
+    setExamError(null);
+    try {
+      const seed = createRandomSeed();
+      const queue = buildExamQueue(questions, {
+        count: config.count,
+        shuffle: config.shuffleQuestions,
+        seed,
+      });
+      if (queue.length === 0) {
+        setExamError(STRINGS.deckDetail.practiceNoValidQuestions);
+        return;
+      }
+
+      const attemptSettings: Attempt['settings'] = {
+        shuffleQuestions: config.shuffleQuestions,
+        shuffleOptions: config.shuffleOptions,
+        count: queue.length,
+      };
+      if (config.timeLimitMin > 0) {
+        attemptSettings.timeLimitSec = config.timeLimitMin * 60;
+      }
+
+      const attempt = await startAttempt({
+        deckId,
+        mode: 'exam',
+        total: queue.length,
+        queue,
+        cursor: 0,
+        seed,
+        settings: attemptSettings,
+      });
+      setSession({
+        attemptId: attempt.id,
+        queue,
+        seed,
+        cursor: 0,
+      });
+      setExamDialogOpen(false);
+      navigate(`/study/${attempt.id}`);
+    } catch {
+      setExamError(STRINGS.deckDetail.examStartFailed);
+    } finally {
+      startLockRef.current = false;
+      setExamSubmitting(false);
+    }
   };
 
   const unfinishedQueueLength = unfinishedPractice?.queue?.length ?? unfinishedPractice?.total ?? 0;
@@ -167,6 +246,18 @@ export function StudyModesPanel({ deckId, questions, counts }: StudyModesPanelPr
           </button>
         )}
 
+        <button
+          type="button"
+          onClick={() => void handleOpenExamSetup()}
+          disabled={validCount === 0 || starting}
+          className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-900 transition hover:bg-indigo-100 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-500 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-100 dark:hover:bg-indigo-950/70 dark:disabled:border-slate-800 dark:disabled:bg-slate-900/60 dark:disabled:text-slate-400"
+        >
+          <span>{STRINGS.deckDetail.modes.exam}</span>
+          <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-200">
+            {STRINGS.deckDetail.examSubtitle}
+          </span>
+        </button>
+
         {disabledModes.map((modeLabel) => (
           <button
             key={modeLabel}
@@ -198,6 +289,23 @@ export function StudyModesPanel({ deckId, questions, counts }: StudyModesPanelPr
           {startError}
         </p>
       )}
+
+      <ExamSetupDialog
+        open={examDialogOpen}
+        maxQuestions={validCount}
+        defaultCount={examDefaults['exam.defaultCount']}
+        defaultTimeMin={examDefaults['exam.defaultTimeMin']}
+        defaultShuffleQuestions={examDefaults.shuffleQuestions}
+        defaultShuffleOptions={examDefaults.shuffleOptions}
+        submitting={examSubmitting}
+        error={examError}
+        onConfirm={(config) => void handleStartExam(config)}
+        onCancel={() => {
+          if (!examSubmitting) {
+            setExamDialogOpen(false);
+          }
+        }}
+      />
     </section>
   );
 }

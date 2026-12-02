@@ -339,7 +339,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
 
 ### PHASE 6 — Chế độ Thi thử
 
-- [ ] **T6.1 — Cấu hình bài thi**
+- [x] **T6.1 — Cấu hình bài thi**
   - Làm: modal từ trang deck: số câu (mặc định `exam.defaultCount`, tối đa = số câu hợp lệ), thời gian phút (0 = không giới hạn), xáo câu/xáo đáp án. Tạo attempt mode `exam` với queue ngẫu nhiên N câu.
   - Commit: `feat(exam): add exam setup dialog (T6.1)`
 

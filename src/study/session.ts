@@ -31,3 +31,28 @@ export function buildPracticeQueue(
   }
   return shuffle(ids, createRng(opts.seed));
 }
+
+export interface ExamQueueOptions {
+  count: number;
+  shuffle: boolean;
+  seed: number;
+}
+
+/**
+ * Build an exam queue of at most `count` studyable question IDs
+ * (excluding `needsReview === 1`), selecting randomly when `shuffle` is true.
+ */
+export function buildExamQueue(questions: readonly Question[], opts: ExamQueueOptions): ID[] {
+  const orderedIds = [...questions]
+    .sort((a, b) => a.order - b.order)
+    .filter((q) => q.needsReview !== 1)
+    .map((q) => q.id);
+
+  const limit = Math.max(0, Math.floor(opts.count));
+  if (limit === 0 || orderedIds.length === 0) {
+    return [];
+  }
+
+  const pool = opts.shuffle ? shuffle(orderedIds, createRng(opts.seed)) : orderedIds;
+  return pool.slice(0, Math.min(limit, pool.length));
+}
