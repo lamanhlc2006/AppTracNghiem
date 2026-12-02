@@ -6,17 +6,29 @@ import type {
   ParseWarningCode,
 } from '../types';
 import { normalizeLines } from './normalize';
-import { ANSWER_LINE, EXPLANATION_LINE, OPTION_START, QUESTION_START } from './patterns';
+import {
+  ANSWER_LINE,
+  EXPLANATION_LINE,
+  LOCK_POSITION,
+  OPTION_START,
+  QUESTION_START,
+  STAR_SUFFIX,
+} from './patterns';
 import { splitInlineOptions } from './splitInlineOptions';
 
 type State = 'SEEK_QUESTION' | 'IN_QUESTION_TEXT' | 'IN_OPTIONS' | 'AFTER_OPTIONS';
 
+interface OptionDraft {
+  label: string;
+  text: string;
+  star: boolean;
+}
+
 interface QuestionDraft {
   sourceNumber?: number;
   text: string;
-  options: { label: string; text: string; lockPosition: boolean }[];
-  correctLabels: string[];
-  correctSource?: ParsedQuestion['correctSource'];
+  options: OptionDraft[];
+  answerLineLabels?: string[];
   explanation?: string;
   warnings: ParseWarningCode[];
   lineRange: [number, number];
@@ -63,18 +75,47 @@ function extractAnswerLabels(rawList: string): string[] {
 }
 
 function finalizeDraft(draft: QuestionDraft): ParsedQuestion {
+  const starLabels: string[] = [];
+  const options = draft.options.map((opt) => {
+    let text = opt.text.trim();
+    let star = opt.star;
+    if (STAR_SUFFIX.test(text)) {
+      star = true;
+      text = text.replace(STAR_SUFFIX, '').trim();
+    }
+    if (star) {
+      starLabels.push(opt.label);
+    }
+    return {
+      label: opt.label,
+      text,
+      lockPosition: LOCK_POSITION.test(text),
+    };
+  });
+
+  let correctLabels: string[] = [];
+  let correctSource: ParsedQuestion['correctSource'];
+
+  if (draft.answerLineLabels && draft.answerLineLabels.length > 0) {
+    correctLabels = draft.answerLineLabels;
+    correctSource = 'answer-line';
+  } else if (starLabels.length > 0) {
+    correctLabels = starLabels;
+    correctSource = 'star-marker';
+  }
+
   const question: ParsedQuestion = {
     text: draft.text.trim(),
-    options: draft.options,
-    correctLabels: draft.correctLabels,
+    options,
+    correctLabels,
     warnings: draft.warnings,
     lineRange: draft.lineRange,
   };
   if (draft.sourceNumber !== undefined) {
     question.sourceNumber = draft.sourceNumber;
   }
-  if (draft.correctSource !== undefined) {
-    question.correctSource = draft.correctSource;
+  if (correctSource !== undefined) {
+    question.correctSource = correctSource;
   }
   if (draft.explanation !== undefined) {
     question.explanation = draft.explanation.trim();
@@ -115,7 +156,7 @@ export function parseQuestions(rawLines: DocLine[], opts?: ParseOptions): ParseR
       draft.options.push({
         label: opt.label,
         text: opt.text,
-        lockPosition: false,
+        star: opt.star,
       });
     }
     draft.lineRange[1] = lineIndex;
@@ -135,7 +176,6 @@ export function parseQuestions(rawLines: DocLine[], opts?: ParseOptions): ParseR
         sourceNumber,
         text: '',
         options: [],
-        correctLabels: [],
         warnings: [],
         lineRange: [line.index, line.index],
         inExplanation: false,
@@ -166,7 +206,7 @@ export function parseQuestions(rawLines: DocLine[], opts?: ParseOptions): ParseR
           current.options.push({
             label,
             text: (optMatch[3] ?? '').trim(),
-            lockPosition: false,
+            star: optMatch[1] === '*',
           });
           current.lineRange[1] = line.index;
           state = 'IN_OPTIONS';
@@ -182,8 +222,7 @@ export function parseQuestions(rawLines: DocLine[], opts?: ParseOptions): ParseR
     if (state === 'IN_OPTIONS') {
       const ansMatch = ANSWER_LINE.exec(line.text);
       if (ansMatch) {
-        current.correctLabels = extractAnswerLabels(ansMatch[1] ?? '');
-        current.correctSource = 'answer-line';
+        current.answerLineLabels = extractAnswerLabels(ansMatch[1] ?? '');
         current.lineRange[1] = line.index;
         current.inExplanation = false;
         state = 'AFTER_OPTIONS';
@@ -211,7 +250,7 @@ export function parseQuestions(rawLines: DocLine[], opts?: ParseOptions): ParseR
           current.options.push({
             label,
             text: (optMatch[3] ?? '').trim(),
-            lockPosition: false,
+            star: optMatch[1] === '*',
           });
           current.lineRange[1] = line.index;
           continue;
@@ -233,8 +272,7 @@ export function parseQuestions(rawLines: DocLine[], opts?: ParseOptions): ParseR
     // AFTER_OPTIONS
     const ansMatch = ANSWER_LINE.exec(line.text);
     if (ansMatch) {
-      current.correctLabels = extractAnswerLabels(ansMatch[1] ?? '');
-      current.correctSource = 'answer-line';
+      current.answerLineLabels = extractAnswerLabels(ansMatch[1] ?? '');
       current.inExplanation = false;
       current.lineRange[1] = line.index;
       continue;

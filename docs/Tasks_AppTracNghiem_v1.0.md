@@ -169,7 +169,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Xong khi: test P1, P7, P12, P17, P18, P21, P23 pass.
   - Commit: `feat(parser): parse questions state machine (T1.5)`
 
-- [ ] **T1.6 — Dấu sao + lockPosition**
+- [x] **T1.6 — Dấu sao + lockPosition**
   - Đọc Spec: 7.3 bước 3, 5
   - Làm: nhận `*B.` và `B. ... (*)`, xoá dấu khỏi text, nguồn `star-marker`. Đặt `lockPosition` theo `LOCK_POSITION`.
   - Xong khi: test P2, P3, P19.

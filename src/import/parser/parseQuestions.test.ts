@@ -146,4 +146,55 @@ Answer: B`);
       correctSource: 'answer-line',
     });
   });
+
+  it('P2: detects prefix star marker (*B.) and strips asterisk from text', () => {
+    const input = lines(`Câu 2. 2 + 2 = ?
+A. 3
+*B. 4
+C. 5
+D. 6`);
+
+    const result = parseQuestions(input);
+    expect(result.questions[0]?.correctLabels).toEqual(['B']);
+    expect(result.questions[0]?.correctSource).toBe('star-marker');
+    expect(result.questions[0]?.options[1]).toEqual({
+      label: 'B',
+      text: '4',
+      lockPosition: false,
+    });
+  });
+
+  it('P3: detects suffix star marker (B. 4 (*)) and strips marker from text', () => {
+    const input = lines(`Câu 2. 2 + 2 = ?
+A. 3
+B. 4 (*)
+C. 5
+D. 6`);
+
+    const result = parseQuestions(input);
+    expect(result.questions[0]?.correctLabels).toEqual(['B']);
+    expect(result.questions[0]?.correctSource).toBe('star-marker');
+    expect(result.questions[0]?.options[1]).toEqual({
+      label: 'B',
+      text: '4',
+      lockPosition: false,
+    });
+  });
+
+  it('P19: marks options matching LOCK_POSITION as lockPosition = true', () => {
+    const input = lines(`Câu 1: Chọn đáp án đúng?
+A. Ý một
+B. Ý hai
+C. Cả A và B đều đúng
+D. Tất cả các đáp án trên
+Đáp án: C`);
+
+    const result = parseQuestions(input);
+    expect(result.questions[0]?.options.map((o) => o.lockPosition)).toEqual([
+      false,
+      false,
+      true,
+      true,
+    ]);
+  });
 });

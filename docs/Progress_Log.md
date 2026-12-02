@@ -179,3 +179,14 @@ PHASE 0 XONG — CHỜ REVIEW
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (36 passed) · build ✅
 - Quyết định riêng / lệch so với Spec: không có
 - Còn tồn / cần reviewer xem: không có
+
+### T1.6 — Dấu sao + lockPosition — DONE
+- Ngày: 02/12/2026 22:56
+- File thay đổi: src/import/parser/parseQuestions.ts, src/import/parser/parseQuestions.test.ts
+- Đã làm:
+  - Nhận diện dấu sao đầu nhãn (`*B.`) và cuối đáp án (`B. 4 (*)`, `B. 4 *`), xoá dấu sao khỏi text và gán `correctSource = 'star-marker'` khi chưa có `answer-line`.
+  - Đặt `lockPosition = LOCK_POSITION.test(text)` cho từng đáp án.
+  - Bổ sung 3 unit tests cho case P2, P3, P19.
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (39 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: không có
+- Còn tồn / cần reviewer xem: không có
