@@ -10,7 +10,7 @@
 | 0 — Khởi tạo | Xong — chờ review | ĐẠT (02/12/2026) |
 | 1 — Parser lõi | Xong — chờ review | ĐẠT (02/12/2026) |
 | 2 — Đọc DOCX | Xong — chờ review | ĐẠT (02/12/2026) |
-| 3 — UI nhập tài liệu | Xong — chờ review | — |
+| 3 — UI nhập tài liệu | Xong — chờ review | ĐẠT (02/12/2026) |
 | 4 — Thư viện & bộ đề | Chưa bắt đầu | — |
 | 5 — Luyện tập | Chưa bắt đầu | — |
 | 6 — Thi thử | Chưa bắt đầu | — |

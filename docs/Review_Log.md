@@ -92,3 +92,25 @@ Test hồi quy: nhóm "review fixes (Phase 2)" trong `docx.test.ts` và `importF
 - Style kế thừa qua `w:basedOn` và `docDefaults` chưa được đọc — hiếm khi ảnh hưởng tới việc nhận đáp án đúng.
 
 **→ Được phép bắt đầu Phase 3 (T3.1).**
+
+## Review Phase 3 — 02/12/2026
+- Kết quả: **ĐẠT** (reviewer đã tự sửa 3 lỗi bên dưới)
+- Đã kiểm tra:
+  - 5 commit T3.1–T3.5: đúng 1 task/commit, có mã task, không nhắc tới AI.
+  - `npm ci` → lint ✅ · typecheck ✅ · test ✅ (114/114) · build ✅.
+  - Đọc toàn bộ repository (deck/question/settings), `importStore`, `ImportPage`, `ImportPreviewPage`, `ConfirmDialog`: lưu deck + câu hỏi + file gốc trong 1 transaction ✅, map nhãn → UUID đúng ✅, sửa câu tự bỏ cờ "cần kiểm tra" ✅, không dùng `window.confirm` ✅.
+  - **Chạy app thật trên trình duyệt** (dev server), nạp file Word do Microsoft Word tạo: chọn file → xem trước → sửa → lưu → kiểm tra trực tiếp IndexedDB (3 câu + 1 file gốc 12 KB) ✅. Giao diện 375px (điện thoại) không tràn ngang, nút ≥ 44px ✅. Console không có lỗi ✅.
+
+### Cần sửa (reviewer đã sửa ở 7277c4d)
+- [x] R-3.1 — Bấm **"Phân tích lại"** làm **mất cảnh báo ảnh/công thức** (`HAS_IMAGE`, `HAS_EQUATION`) vì store không giữ `flags` của extractor. Đã tái hiện trên trình duyệt. → `importFile` trả thêm `flags` + `sourceType`; store lưu `flags`; phân tích lại truyền `flags` — đã sửa ở 7277c4d
+- [x] R-3.2 — Lưu bộ đề lỗi (vd bộ nhớ đầy) không có `catch` → nút trở lại bình thường, không báo gì cho người dùng. → Hiện thông báo lỗi tiếng Việt — đã sửa ở 7277c4d
+- [x] R-3.3 — Đang mở form sửa một câu mà bấm **"Lưu bộ đề"** thì nội dung đang gõ **bị mất im lặng** (đã tái hiện: sửa nội dung câu 1 rồi lưu → DB vẫn là nội dung cũ). → Khoá nút "Lưu bộ đề" khi đang sửa và hiện nhắc "Bấm Xong hoặc Huỷ…" — đã sửa ở 7277c4d
+
+Test hồi quy R-3.1, R-3.3 trong `ImportPreviewPage.test.tsx`. Tổng test: 116/116.
+
+### Nên cải thiện (không bắt buộc)
+- Rời trang xem trước (bấm "Chọn file khác"/Back) thì các chỉnh sửa trên từng câu mất vì nằm trong state cục bộ của component. Có thể chuyển `questions` + `excludedIndexes` vào `importStore` ở bản sau.
+- Bundle JS đã vượt 500 KB (cảnh báo của Vite) do `jszip`. Không ảnh hưởng app offline, nhưng có thể `React.lazy` trang nhập tài liệu ở Phase 12.
+- Trang Thư viện chưa có nút đi tới "Nhập tài liệu" — sẽ có ở T4.1 (nhớ thêm nút **"+ Nhập tài liệu"** theo Spec 9).
+
+**→ Được phép bắt đầu Phase 4 (T4.1).**
