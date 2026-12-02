@@ -279,7 +279,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Làm: dùng `useLiveQuery`. Thẻ deck: tên, số câu, lần học gần nhất (DD/MM/YYYY). Trạng thái rỗng có hướng dẫn + nút "Nhập tài liệu". (% thành thạo để 0% tạm, làm thật ở T8.)
   - Commit: `feat(library): list decks on home page (T4.1)`
 
-- [ ] **T4.2 — Trang chi tiết deck**
+- [x] **T4.2 — Trang chi tiết deck**
   - Làm: thông tin deck, các nút chế độ học (tạm disable, ghi "Sắp có"), danh sách câu: tìm kiếm theo nội dung (bỏ dấu khi so sánh), lọc Tất cả / Đánh dấu / Cần kiểm tra, nút đánh dấu sao từng câu. Danh sách > 200 câu phải cuộn mượt (phân trang 50 câu hoặc virtual list tự viết đơn giản).
   - Commit: `feat(deck): add deck detail page (T4.2)`
 

@@ -361,3 +361,14 @@ PHASE 3 XONG — CHỜ REVIEW
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (119 passed) · build ✅
 - Quyết định riêng / lệch so với Spec: không có
 - Còn tồn / cần reviewer xem: không có
+
+### T4.2 — Trang chi tiết deck — DONE
+- Ngày: 02/12/2026 23:50
+- File thay đổi: src/lib/format.ts, src/lib/format.test.ts, src/db/repositories/questionRepo.ts, src/lib/strings.ts, src/features/deck/DeckDetailPage.tsx, src/features/deck/DeckDetailPage.test.tsx
+- Đã làm:
+  - Thêm `stripDiacritics` trong `src/lib/format.ts` phục vụ tìm kiếm tiếng Việt không phân biệt dấu và `toggleQuestionBookmark` trong `questionRepo.ts`.
+  - Xây dựng `DeckDetailPage`: hiển thị thông tin bộ đề, 5 nút chế độ học tạm khoá ("Sắp có"), tìm kiếm không dấu, bộ lọc Tất cả / Đánh dấu / Cần kiểm tra kèm số lượng, nút đánh dấu sao từng câu và phân trang 50 câu/trang cho danh sách lớn (> 200 câu).
+  - Viết 2 component tests trong `DeckDetailPage.test.tsx` và 1 unit test trong `format.test.ts`.
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (122 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: phân trang 50 câu/trang cho danh sách lớn.
+- Còn tồn / cần reviewer xem: không có

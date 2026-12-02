@@ -91,3 +91,14 @@ export async function getQuestionsByDeck(deckId: ID): Promise<Question[]> {
 export async function getQuestion(id: ID): Promise<Question | undefined> {
   return db.questions.get(id);
 }
+
+/** Toggle bookmark state (0 | 1) for a question and return the new state. */
+export async function toggleQuestionBookmark(id: ID): Promise<0 | 1 | undefined> {
+  const existing = await db.questions.get(id);
+  if (!existing) {
+    return undefined;
+  }
+  const next: 0 | 1 = existing.bookmarked === 1 ? 0 : 1;
+  await db.questions.update(id, { bookmarked: next, updatedAt: Date.now() });
+  return next;
+}

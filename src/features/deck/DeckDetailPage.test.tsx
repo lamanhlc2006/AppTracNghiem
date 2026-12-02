@@ -1,0 +1,131 @@
+// @vitest-environment jsdom
+import 'fake-indexeddb/auto';
+import '@testing-library/jest-dom/vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { afterEach, describe, expect, it } from 'vitest';
+import { db } from '../../db/db';
+import { createDeckFromParsed } from '../../db/repositories/deckRepo';
+import type { ParsedQuestion } from '../../import/types';
+import { STRINGS } from '../../lib/strings';
+import { DeckDetailPage } from './DeckDetailPage';
+
+afterEach(async () => {
+  cleanup();
+  await db.transaction('rw', db.decks, db.questions, async () => {
+    await db.questions.clear();
+    await db.decks.clear();
+  });
+});
+
+function renderDeckDetail(deckId: string) {
+  return render(
+    <MemoryRouter initialEntries={[`/deck/${deckId}`]}>
+      <Routes>
+        <Route path="/" element={<div>Home</div>} />
+        <Route path="/deck/:id" element={<DeckDetailPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+describe('DeckDetailPage', () => {
+  it('displays deck info, disabled study modes, accent-insensitive search, filters and bookmark toggle', async () => {
+    const sample: ParsedQuestion[] = [
+      {
+        sourceNumber: 1,
+        text: 'Thủ đô của Việt Nam là?',
+        options: [
+          { label: 'A', text: 'Hà Nội', lockPosition: false },
+          { label: 'B', text: 'Huế', lockPosition: false },
+        ],
+        correctLabels: ['A'],
+        type: 'single',
+        warnings: [],
+        lineRange: [0, 3],
+      },
+      {
+        sourceNumber: 2,
+        text: 'Câu chưa có đáp án đúng',
+        options: [
+          { label: 'A', text: 'Một', lockPosition: false },
+          { label: 'B', text: 'Hai', lockPosition: false },
+        ],
+        correctLabels: [],
+        type: 'single',
+        warnings: ['NO_CORRECT_ANSWER'],
+        lineRange: [4, 7],
+      },
+    ];
+
+    const deckId = await createDeckFromParsed('Địa lý', 'docx', 'dia-ly.docx', sample);
+    renderDeckDetail(deckId);
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Địa lý' })).toBeInTheDocument();
+    });
+
+    // Study mode buttons are temporarily disabled
+    const practiceBtn = screen.getByRole('button', { name: /Luyện tập/ });
+    expect(practiceBtn).toBeDisabled();
+
+    // Accent-insensitive search ("thu do" matches "Thủ đô")
+    const searchInput = screen.getByLabelText(STRINGS.deckDetail.searchAriaLabel);
+    fireEvent.change(searchInput, { target: { value: 'thu do' } });
+    expect(screen.getByText('Thủ đô của Việt Nam là?')).toBeInTheDocument();
+    expect(screen.queryByText('Câu chưa có đáp án đúng')).not.toBeInTheDocument();
+
+    fireEvent.change(searchInput, { target: { value: '' } });
+
+    // Bookmark question 1
+    const bookmarkButtons = screen.getAllByRole('button', {
+      name: STRINGS.deckDetail.bookmarkAddAria,
+    });
+    fireEvent.click(bookmarkButtons[0]!);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Đánh dấu (1)' })).toBeInTheDocument();
+    });
+
+    // Filter bookmarked
+    fireEvent.click(screen.getByRole('button', { name: 'Đánh dấu (1)' }));
+    expect(screen.getByText('Thủ đô của Việt Nam là?')).toBeInTheDocument();
+    expect(screen.queryByText('Câu chưa có đáp án đúng')).not.toBeInTheDocument();
+
+    // Filter needsReview
+    fireEvent.click(screen.getByRole('button', { name: 'Cần kiểm tra (1)' }));
+    expect(screen.getByText('Câu chưa có đáp án đúng')).toBeInTheDocument();
+    expect(screen.queryByText('Thủ đô của Việt Nam là?')).not.toBeInTheDocument();
+  });
+
+  it('paginates lists with > 200 questions into 50 items per page', async () => {
+    const many: ParsedQuestion[] = [];
+    for (let i = 1; i <= 210; i++) {
+      many.push({
+        sourceNumber: i,
+        text: `Nội dung câu ${i}`,
+        options: [
+          { label: 'A', text: 'Đúng', lockPosition: false },
+          { label: 'B', text: 'Sai', lockPosition: false },
+        ],
+        correctLabels: ['A'],
+        type: 'single',
+        warnings: [],
+        lineRange: [0, 2],
+      });
+    }
+
+    const deckId = await createDeckFromParsed('Đề lớn', 'docx', undefined, many);
+    renderDeckDetail(deckId);
+
+    await waitFor(() => {
+      expect(screen.getByText('Nội dung câu 1')).toBeInTheDocument();
+    });
+    expect(screen.queryByText('Nội dung câu 51')).not.toBeInTheDocument();
+    expect(screen.getByText('Trang 1 / 5')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: STRINGS.deckDetail.nextPage }));
+    expect(screen.getByText('Nội dung câu 51')).toBeInTheDocument();
+    expect(screen.getByText('Trang 2 / 5')).toBeInTheDocument();
+  });
+});

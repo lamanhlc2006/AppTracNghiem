@@ -5,3 +5,12 @@ export function formatPercent(value: number): string {
   }
   return `${Math.round(value * 100)}%`;
 }
+
+/** Strip Vietnamese diacritics and lowercase for accent-insensitive search. */
+export function stripDiacritics(input: string): string {
+  return input
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .toLowerCase();
+}

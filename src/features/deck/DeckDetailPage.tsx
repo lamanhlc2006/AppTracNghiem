@@ -1,5 +1,314 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router';
+import { getDeck } from '../../db/repositories/deckRepo';
+import { getQuestionsByDeck, toggleQuestionBookmark } from '../../db/repositories/questionRepo';
+import { formatDate } from '../../lib/date';
+import { stripDiacritics } from '../../lib/format';
 import { STRINGS } from '../../lib/strings';
 
+type QuestionFilter = 'all' | 'bookmarked' | 'needsReview';
+
+const LABELS = 'ABCDEFGH';
+const PAGE_SIZE = 50;
+
 export function DeckDetailPage() {
-  return <h2 className="text-xl font-semibold">{STRINGS.pages.deckDetail}</h2>;
+  const { id } = useParams<{ id: string }>();
+
+  const data = useLiveQuery(async () => {
+    if (!id) {
+      return { deck: undefined, questions: [] };
+    }
+    const [deck, questions] = await Promise.all([getDeck(id), getQuestionsByDeck(id)]);
+    return { deck, questions };
+  }, [id]);
+
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<QuestionFilter>('all');
+  const [page, setPage] = useState(1);
+
+  const counts = useMemo(() => {
+    const questions = data?.questions ?? [];
+    let bookmarked = 0;
+    let needsReview = 0;
+    for (const q of questions) {
+      if (q.bookmarked === 1) bookmarked += 1;
+      if (q.needsReview === 1) needsReview += 1;
+    }
+    return { all: questions.length, bookmarked, needsReview };
+  }, [data?.questions]);
+
+  const filteredQuestions = useMemo(() => {
+    const questions = data?.questions ?? [];
+    const query = stripDiacritics(search.trim());
+
+    return questions.filter((q) => {
+      if (filter === 'bookmarked' && q.bookmarked !== 1) return false;
+      if (filter === 'needsReview' && q.needsReview !== 1) return false;
+      if (!query) return true;
+      if (stripDiacritics(q.text).includes(query)) return true;
+      return q.options.some((o) => stripDiacritics(o.text).includes(query));
+    });
+  }, [data?.questions, filter, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredQuestions.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pagedQuestions = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filteredQuestions.slice(start, start + PAGE_SIZE);
+  }, [filteredQuestions, safePage]);
+
+  if (!data) {
+    return null;
+  }
+
+  if (!data.deck) {
+    return (
+      <div className="mx-auto flex max-w-3xl flex-col items-start gap-3">
+        <h2 className="text-xl font-semibold">{STRINGS.pages.deckDetail}</h2>
+        <p className="text-sm text-slate-600 dark:text-slate-400">{STRINGS.deckDetail.notFound}</p>
+        <Link
+          to="/"
+          className="inline-flex min-h-11 items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+        >
+          {STRINGS.pages.backHome}
+        </Link>
+      </div>
+    );
+  }
+
+  const { deck } = data;
+  const studyModes = [
+    STRINGS.deckDetail.modes.practice,
+    STRINGS.deckDetail.modes.exam,
+    STRINGS.deckDetail.modes.wrong,
+    STRINGS.deckDetail.modes.srs,
+    STRINGS.deckDetail.modes.bookmark,
+  ];
+
+  return (
+    <div className="mx-auto flex max-w-4xl flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-xl font-semibold">{deck.name}</h2>
+        <Link
+          to="/"
+          className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+        >
+          {STRINGS.pages.backHome}
+        </Link>
+      </div>
+
+      <section className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-4 text-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap gap-x-6 gap-y-1 text-slate-700 dark:text-slate-300">
+          <span>
+            <strong>{deck.questionCount}</strong> {STRINGS.libraryPage.questionCountUnit}
+          </span>
+          <span>
+            {STRINGS.libraryPage.lastStudiedLabel}:{' '}
+            {deck.lastStudiedAt !== undefined
+              ? formatDate(deck.lastStudiedAt)
+              : STRINGS.libraryPage.neverStudied}
+          </span>
+          {deck.sourceFileName && (
+            <span>
+              {STRINGS.deckDetail.sourceFileLabel}: {deck.sourceFileName}
+            </span>
+          )}
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-2.5">
+        <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+          {STRINGS.deckDetail.studyModesTitle}
+        </h3>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {studyModes.map((modeLabel) => (
+            <button
+              key={modeLabel}
+              type="button"
+              disabled
+              className="flex min-h-11 cursor-not-allowed items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-100 px-4 py-2.5 text-sm font-medium text-slate-500 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400"
+            >
+              <span>{modeLabel}</span>
+              <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs dark:bg-slate-800">
+                {STRINGS.deckDetail.comingSoon}
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <input
+            type="search"
+            value={search}
+            aria-label={STRINGS.deckDetail.searchAriaLabel}
+            placeholder={STRINGS.deckDetail.searchPlaceholder}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            className="min-h-11 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+          />
+
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                ['all', `${STRINGS.deckDetail.filterAll} (${counts.all})`],
+                ['bookmarked', `${STRINGS.deckDetail.filterBookmarked} (${counts.bookmarked})`],
+                ['needsReview', `${STRINGS.deckDetail.filterNeedsReview} (${counts.needsReview})`],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => {
+                  setFilter(key);
+                  setPage(1);
+                }}
+                className={`inline-flex min-h-11 items-center rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                  filter === key
+                    ? 'bg-blue-600 text-white dark:bg-blue-500'
+                    : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {pagedQuestions.length === 0 ? (
+          <p className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+            {STRINGS.deckDetail.noQuestionsMatch}
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {pagedQuestions.map((q) => {
+              const correctSet = new Set(q.correctOptionIds);
+              const isBookmarked = q.bookmarked === 1;
+              return (
+                <li
+                  key={q.id}
+                  className={`flex flex-col gap-3 rounded-xl border bg-white p-4 dark:bg-slate-900 ${
+                    q.needsReview === 1
+                      ? 'border-amber-400 dark:border-amber-600'
+                      : 'border-slate-200 dark:border-slate-800'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">
+                        {STRINGS.importPreview.questionPrefix} {q.order}
+                      </span>
+                      {q.type === 'multi' && (
+                        <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-800 dark:bg-blue-950 dark:text-blue-200">
+                          {STRINGS.importPreview.multiBadge}
+                        </span>
+                      )}
+                      {q.needsReview === 1 && (
+                        <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-200">
+                          {STRINGS.importPreview.needsReviewBadge}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        aria-pressed={isBookmarked}
+                        aria-label={
+                          isBookmarked
+                            ? STRINGS.deckDetail.bookmarkRemoveAria
+                            : STRINGS.deckDetail.bookmarkAddAria
+                        }
+                        onClick={() => void toggleQuestionBookmark(q.id)}
+                        className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border text-base transition-colors ${
+                          isBookmarked
+                            ? 'border-amber-400 bg-amber-50 text-amber-600 dark:border-amber-500 dark:bg-amber-950/40 dark:text-amber-300'
+                            : 'border-slate-300 bg-white text-slate-400 hover:text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:hover:text-slate-200'
+                        }`}
+                      >
+                        {isBookmarked ? '★' : '☆'}
+                      </button>
+                      <Link
+                        to={`/deck/${deck.id}/question/${q.id}`}
+                        className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                      >
+                        {STRINGS.deckDetail.editQuestionLink}
+                      </Link>
+                    </div>
+                  </div>
+
+                  <p className="whitespace-pre-line text-sm font-medium">{q.text}</p>
+
+                  <ul className="flex flex-col gap-1.5">
+                    {q.options.map((opt, idx) => {
+                      const isCorrect = correctSet.has(opt.id);
+                      const label = LABELS[idx] ?? String(idx + 1);
+                      return (
+                        <li
+                          key={opt.id}
+                          className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-sm ${
+                            isCorrect
+                              ? 'border-emerald-500 bg-emerald-50 text-emerald-950 dark:border-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-100'
+                              : 'border-slate-200 bg-slate-50 text-slate-800 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200'
+                          }`}
+                        >
+                          <span className="font-semibold">{label}.</span>
+                          <span className="flex-1 whitespace-pre-line">{opt.text}</span>
+                          {isCorrect && (
+                            <span
+                              aria-label={STRINGS.importPreview.correctBadgeAria}
+                              className="font-bold text-emerald-600"
+                            >
+                              ✓
+                            </span>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+
+                  {q.explanation && (
+                    <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-700 dark:bg-slate-800/60 dark:text-slate-300">
+                      <span className="font-semibold">
+                        {STRINGS.importPreview.explanationLabel}:{' '}
+                      </span>
+                      {q.explanation}
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between gap-3 pt-2">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700"
+            >
+              {STRINGS.deckDetail.prevPage}
+            </button>
+            <span className="text-sm text-slate-600 dark:text-slate-300">
+              {STRINGS.deckDetail.pageInfo} {safePage} / {totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700"
+            >
+              {STRINGS.deckDetail.nextPage}
+            </button>
+          </div>
+        )}
+      </section>
+    </div>
+  );
 }
