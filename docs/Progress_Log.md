@@ -11,7 +11,7 @@
 | 1 — Parser lõi | Xong — chờ review | ĐẠT (02/12/2026) |
 | 2 — Đọc DOCX | Xong — chờ review | ĐẠT (02/12/2026) |
 | 3 — UI nhập tài liệu | Xong — chờ review | ĐẠT (02/12/2026) |
-| 4 — Thư viện & bộ đề | Chưa bắt đầu | — |
+| 4 — Thư viện & bộ đề | Đang làm | — |
 | 5 — Luyện tập | Chưa bắt đầu | — |
 | 6 — Thi thử | Chưa bắt đầu | — |
 | 7 — Chế độ ôn | Chưa bắt đầu | — |
@@ -350,3 +350,14 @@ PHASE 2 XONG — CHỜ REVIEW
 - Còn tồn / cần reviewer xem: không có
 
 PHASE 3 XONG — CHỜ REVIEW
+
+### T4.1 — Trang chủ: danh sách deck — DONE
+- Ngày: 02/12/2026 23:48
+- File thay đổi: src/lib/date.ts, src/lib/date.test.ts, src/lib/strings.ts, src/features/library/LibraryPage.tsx, src/features/library/LibraryPage.test.tsx
+- Đã làm:
+  - Tạo `formatDate` (`DD/MM/YYYY`) trong `src/lib/date.ts` và unit test trong `date.test.ts`.
+  - Xây dựng `LibraryPage` dùng `useLiveQuery`: nút "+ Nhập tài liệu", trạng thái rỗng kèm hướng dẫn + link tới Cài đặt (trợ giúp định dạng), danh sách thẻ bộ đề (tên, số câu, % thành thạo tạm `0%`, lần học gần nhất `DD/MM/YYYY`).
+  - Viết 2 component tests trong `LibraryPage.test.tsx`.
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (119 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: không có
+- Còn tồn / cần reviewer xem: không có

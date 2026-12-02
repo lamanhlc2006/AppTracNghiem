@@ -98,4 +98,15 @@ export const STRINGS = {
     AMBIGUOUS_FORMATTING: 'Định dạng đánh dấu đáp án không rõ ràng',
     NUMBER_SEQUENCE_GAP: 'Số thứ tự câu hỏi bị nhảy cóc',
   },
+  libraryPage: {
+    importButton: '+ Nhập tài liệu',
+    emptyTitle: 'Chưa có bộ đề nào',
+    emptyDescription:
+      'Hãy nhập file Word (.docx) chứa câu hỏi trắc nghiệm để bắt đầu ôn tập offline trên thiết bị.',
+    formatHelpLink: 'Xem định dạng tài liệu được hỗ trợ',
+    questionCountUnit: 'câu',
+    masteryLabel: 'Thành thạo',
+    lastStudiedLabel: 'Lần học gần nhất',
+    neverStudied: 'Chưa học',
+  },
 } as const;

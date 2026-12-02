@@ -274,7 +274,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
 
 ### PHASE 4 — Thư viện & bộ đề
 
-- [ ] **T4.1 — Trang chủ: danh sách deck**
+- [x] **T4.1 — Trang chủ: danh sách deck**
   - Đọc Spec: 9 (`#/`)
   - Làm: dùng `useLiveQuery`. Thẻ deck: tên, số câu, lần học gần nhất (DD/MM/YYYY). Trạng thái rỗng có hướng dẫn + nút "Nhập tài liệu". (% thành thạo để 0% tạm, làm thật ở T8.)
   - Commit: `feat(library): list decks on home page (T4.1)`
