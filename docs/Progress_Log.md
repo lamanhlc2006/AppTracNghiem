@@ -438,3 +438,13 @@ PHASE 4 XONG — CHỜ REVIEW
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (140 passed) · build ✅
 - Quyết định riêng / lệch so với Spec: không có
 - Còn tồn / cần reviewer xem: không có
+
+### T5.5 — Giao diện làm bài (câu 1 đáp án)
+- **Đã làm:**
+  - Cập nhật [src/lib/strings.ts](src/lib/strings.ts) thêm chuỗi UI cho màn hình làm bài (`studyPage`), kết quả tạm (`resultPage`) và trạng thái chế độ Luyện tập (`deckDetail`).
+  - Tạo [src/features/practice/studySessionStore.ts](src/features/practice/studySessionStore.ts) giữ hàng đợi, `seed` và `cursor` theo `attemptId`.
+  - Tạo [src/features/practice/StudyModesPanel.tsx](src/features/practice/StudyModesPanel.tsx) và gắn vào [src/features/deck/DeckDetailPage.tsx](src/features/deck/DeckDetailPage.tsx): bật nút `Luyện tập` (chỉ vô hiệu khi không có câu hợp lệ), hiển thị số câu `needsReview` bị bỏ qua, đọc cài đặt xáo câu/xáo đáp án từ `settingsRepo`, khởi tạo `Attempt` qua `startAttempt` và chuyển tới `#/study/:attemptId`.
+  - Cài đặt [src/features/practice/StudyPage.tsx](src/features/practice/StudyPage.tsx): hiển thị tiến độ `Câu x/y`, nội dung câu hỏi, thẻ đáp án tối thiểu 48px (`min-h-12`), chấm điểm qua `isAnswerCorrect`, lưu DB qua `recordAnswer`, phản hồi đúng (xanh + ✓) / sai (đỏ + ✗) + đáp án đúng + giải thích, nút `Tiếp` / `Xem kết quả`, xác nhận thoát qua `ConfirmDialog`, và gọi `finishAttempt` khi hết câu.
+  - Cài đặt màn hình kết quả tạm tại [src/features/exam/ResultPage.tsx](src/features/exam/ResultPage.tsx) hiển thị `correct/total`, phần trăm và liên kết quay lại.
+  - Thêm và cập nhật test UI tại [src/features/practice/StudyPage.test.tsx](src/features/practice/StudyPage.test.tsx) và [src/features/deck/DeckDetailPage.test.tsx](src/features/deck/DeckDetailPage.test.tsx).
+- **Kiểm tra:** `npm run lint`, `npm run typecheck`, `npm test` (27 file, 144 test passed), `npm run build` đều PASS.

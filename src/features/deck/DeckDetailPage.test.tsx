@@ -12,10 +12,18 @@ import { DeckDetailPage } from './DeckDetailPage';
 
 afterEach(async () => {
   cleanup();
-  await db.transaction('rw', db.decks, db.questions, async () => {
-    await db.questions.clear();
-    await db.decks.clear();
-  });
+  await db.transaction(
+    'rw',
+    [db.decks, db.questions, db.attempts, db.attemptAnswers, db.reviewStates, db.settings],
+    async () => {
+      await db.attemptAnswers.clear();
+      await db.attempts.clear();
+      await db.reviewStates.clear();
+      await db.questions.clear();
+      await db.decks.clear();
+      await db.settings.clear();
+    },
+  );
 });
 
 function renderDeckDetail(deckId: string) {
@@ -24,6 +32,7 @@ function renderDeckDetail(deckId: string) {
       <Routes>
         <Route path="/" element={<div>Home</div>} />
         <Route path="/deck/:id" element={<DeckDetailPage />} />
+        <Route path="/study/:attemptId" element={<div>StudyScreen</div>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -65,9 +74,11 @@ describe('DeckDetailPage', () => {
       expect(screen.getByRole('heading', { name: 'Địa lý' })).toBeInTheDocument();
     });
 
-    // Study mode buttons are temporarily disabled
+    // Practice mode is active while upcoming modes stay disabled
     const practiceBtn = screen.getByRole('button', { name: /Luyện tập/ });
-    expect(practiceBtn).toBeDisabled();
+    expect(practiceBtn).toBeEnabled();
+    expect(screen.getByText(/Bỏ qua 1 câu cần kiểm tra/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Thi thử/ })).toBeDisabled();
 
     // Accent-insensitive search ("thu do" matches "Thủ đô")
     const searchInput = screen.getByLabelText(STRINGS.deckDetail.searchAriaLabel);
@@ -248,5 +259,56 @@ describe('DeckDetailPage', () => {
     fireEvent.click(screen.getByRole('button', { name: STRINGS.questionEdit.saveButton }));
     expect(await screen.findByText(STRINGS.questionForm.emptyTextError)).toBeInTheDocument();
     expect(await db.questions.where('deckId').equals(deckId).count()).toBe(0);
+  });
+
+  it('starts a practice attempt and navigates to study page when clicking Luyện tập', async () => {
+    const sample: ParsedQuestion[] = [
+      {
+        sourceNumber: 1,
+        text: 'Câu hợp lệ?',
+        options: [
+          { label: 'A', text: 'Đúng', lockPosition: false },
+          { label: 'B', text: 'Sai', lockPosition: false },
+        ],
+        correctLabels: ['A'],
+        type: 'single',
+        warnings: [],
+        lineRange: [0, 3],
+      },
+    ];
+    const deckId = await createDeckFromParsed('Đề luyện', 'docx', 'luyen.docx', sample);
+    renderDeckDetail(deckId);
+
+    const practiceBtn = await screen.findByRole('button', { name: /Luyện tập/ });
+    expect(practiceBtn).toBeEnabled();
+    fireEvent.click(practiceBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText('StudyScreen')).toBeInTheDocument();
+    });
+    expect(await db.attempts.where('deckId').equals(deckId).count()).toBe(1);
+  });
+
+  it('disables practice button when deck has only needsReview questions', async () => {
+    const sample: ParsedQuestion[] = [
+      {
+        sourceNumber: 1,
+        text: 'Câu lỗi?',
+        options: [
+          { label: 'A', text: 'Đúng', lockPosition: false },
+          { label: 'B', text: 'Sai', lockPosition: false },
+        ],
+        correctLabels: [],
+        type: 'single',
+        warnings: ['NO_CORRECT_ANSWER'],
+        lineRange: [0, 3],
+      },
+    ];
+    const deckId = await createDeckFromParsed('Đề lỗi', 'docx', 'loi.docx', sample);
+    renderDeckDetail(deckId);
+
+    const practiceBtn = await screen.findByRole('button', { name: /Luyện tập/ });
+    expect(practiceBtn).toBeDisabled();
+    expect(screen.getByText(STRINGS.deckDetail.practiceNoValidQuestions)).toBeInTheDocument();
   });
 });

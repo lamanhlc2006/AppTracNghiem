@@ -319,7 +319,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Làm: `buildPracticeQueue(questions, { range?, shuffle, seed }): ID[]` (loại câu `needsReview`). `src/db/repositories/attemptRepo.ts`: `startAttempt`, `recordAnswer` (ghi AttemptAnswer + cập nhật ReviewState + `deck.lastStudiedAt` trong 1 transaction), `finishAttempt`. Test cả hai.
   - Commit: `feat(study): add practice session and attempt repository (T5.4)`
 
-- [ ] **T5.5 — Giao diện làm bài (câu 1 đáp án)**
+- [x] **T5.5 — Giao diện làm bài (câu 1 đáp án)**
   - Đọc Spec: 8.3, 9 (`#/study/:attemptId`), 9 yêu cầu UI
   - Làm: `src/features/practice/StudyPage.tsx` + nút "Luyện tập" ở trang deck (bỏ disable). Hiển thị: tiến độ (câu x/y), nội dung, đáp án dạng thẻ lớn ≥ 44px. Chọn → hiện đúng (xanh + ✓) / sai (đỏ + ✗) + đáp án đúng + giải thích → nút "Tiếp". Hết câu → `finishAttempt` → `#/result/:attemptId` (trang kết quả tạm: số đúng/tổng).
   - Commit: `feat(practice): add practice study screen (T5.5)`

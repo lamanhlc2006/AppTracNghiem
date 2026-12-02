@@ -12,6 +12,7 @@ import {
 import { formatDate } from '../../lib/date';
 import { stripDiacritics } from '../../lib/format';
 import { STRINGS } from '../../lib/strings';
+import { StudyModesPanel } from '../practice/StudyModesPanel';
 import { QuestionForm, type QuestionFormSubmitData } from './QuestionForm';
 
 type QuestionFilter = 'all' | 'bookmarked' | 'needsReview';
@@ -107,13 +108,6 @@ export function DeckDetailPage() {
   }
 
   const { deck } = data;
-  const studyModes = [
-    STRINGS.deckDetail.modes.practice,
-    STRINGS.deckDetail.modes.exam,
-    STRINGS.deckDetail.modes.wrong,
-    STRINGS.deckDetail.modes.srs,
-    STRINGS.deckDetail.modes.bookmark,
-  ];
 
   const handleStartRename = () => {
     setRenameValue(deck.name);
@@ -252,26 +246,7 @@ export function DeckDetailPage() {
         </div>
       </section>
 
-      <section className="flex flex-col gap-2.5">
-        <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-          {STRINGS.deckDetail.studyModesTitle}
-        </h3>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {studyModes.map((modeLabel) => (
-            <button
-              key={modeLabel}
-              type="button"
-              disabled
-              className="flex min-h-11 cursor-not-allowed items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-100 px-4 py-2.5 text-sm font-medium text-slate-500 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400"
-            >
-              <span>{modeLabel}</span>
-              <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs dark:bg-slate-800">
-                {STRINGS.deckDetail.comingSoon}
-              </span>
-            </button>
-          ))}
-        </div>
-      </section>
+      <StudyModesPanel deckId={deck.id} questions={data.questions} counts={counts} />
 
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
