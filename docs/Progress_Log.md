@@ -12,7 +12,7 @@
 | 2 — Đọc DOCX | Xong — chờ review | ĐẠT (02/12/2026) |
 | 3 — UI nhập tài liệu | Xong — chờ review | ĐẠT (02/12/2026) |
 | 4 — Thư viện & bộ đề | Xong — chờ review | ĐẠT (02/12/2026) |
-| 5 — Luyện tập | Chưa bắt đầu | — |
+| 5 — Luyện tập | Đang làm | — |
 | 6 — Thi thử | Chưa bắt đầu | — |
 | 7 — Chế độ ôn | Chưa bắt đầu | — |
 | 8 — Thống kê | Chưa bắt đầu | — |
@@ -397,3 +397,13 @@ PHASE 3 XONG — CHỜ REVIEW
 - Còn tồn / cần reviewer xem: không có
 
 PHASE 4 XONG — CHỜ REVIEW
+
+### T5.1 — scoring.ts — DONE
+- Ngày: 03/12/2026 00:05
+- File thay đổi: src/study/scoring.ts, src/study/scoring.test.ts
+- Đã làm:
+  - Tạo hàm thuần `isAnswerCorrect` trong `src/study/scoring.ts` kiểm tra khớp chính xác tập `correctOptionIds` cho cả câu single và multi (không phụ thuộc thứ tự, loại trùng ID và đáp án rỗng).
+  - Viết 3 unit tests trong `src/study/scoring.test.ts`.
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (130 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: không có
+- Còn tồn / cần reviewer xem: không có

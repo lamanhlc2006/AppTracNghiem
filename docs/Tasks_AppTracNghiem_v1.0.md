@@ -299,7 +299,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
 
 ### PHASE 5 — Chế độ Luyện tập
 
-- [ ] **T5.1 — scoring.ts**
+- [x] **T5.1 — scoring.ts**
   - Đọc Spec: 8.1
   - Làm: `isAnswerCorrect(q: Pick<Question,'correctOptionIds'>, selected: ID[]): boolean`. Test: single đúng/sai, multi đủ/thiếu/thừa, rỗng.
   - Commit: `feat(study): add answer scoring (T5.1)`
