@@ -15,7 +15,7 @@
 | 5 — Luyện tập | Xong — chờ review | ĐẠT (03/12/2026) |
 | 6 — Thi thử | Xong — chờ review | ĐẠT (03/12/2026) |
 | 7 — Chế độ ôn | Xong — chờ review | ĐẠT (03/12/2026) |
-| 8 — Thống kê | Chưa bắt đầu | — |
+| 8 — Thống kê | Đang làm | — |
 | 9 — Cài đặt & Sao lưu | Chưa bắt đầu | — |
 | 10 — Đọc PDF | Chưa bắt đầu | — |
 | 11 — Android | Chưa bắt đầu | — |
@@ -538,3 +538,14 @@ PHASE 6 XONG — CHỜ REVIEW
 - Còn tồn / cần reviewer xem: không có
 
 PHASE 7 XONG — CHỜ REVIEW
+
+### T8.1 — Hàm tính thống kê — DONE
+- Ngày: 03/12/2026 10:46
+- File thay đổi: src/study/stats.ts, src/study/stats.test.ts
+- Đã làm:
+  - Tạo module thuần `src/study/stats.ts` gồm `deckMastery`, `accuracy`, `boxDistribution`, `studyStreak`, `topWrong`, `todayCount` và `recentExams`.
+  - Xử lý an toàn các biên lịch địa phương (tính ngày qua `startOfLocalDay`, giữ streak còn hiệu lực từ hôm qua khi hôm nay chưa học, bỏ qua ngày tương lai/NaN), lọc đúng attempt đã hoàn thành (`finishedAt !== undefined`) trong `recentExams`, và bỏ qua `questionId` đã bị xoá trong `deckMastery`/`boxDistribution`/`topWrong`.
+  - Viết đầy đủ 10 unit tests trong `src/study/stats.test.ts`.
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (32 files / 189 passed) · build ✅ · pure-core ✅
+- Quyết định riêng / lệch so với Spec: `boxDistribution` đếm thêm mục `unseen` (câu chưa từng học) ngoài hộp `1..5` để tổng khớp số câu bộ đề; `studyStreak` giữ chuỗi liên tiếp tính tới hôm qua nếu hôm nay chưa học; bổ sung `recentExams` trong `stats.ts` để phục vụ T8.2.
+- Còn tồn / cần reviewer xem: giao diện thống kê và cập nhật % thành thạo thật trên thẻ bộ đề sẽ làm ở T8.2.

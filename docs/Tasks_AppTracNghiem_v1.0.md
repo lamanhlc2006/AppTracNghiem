@@ -373,7 +373,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
 
 ### PHASE 8 — Thống kê
 
-- [ ] **T8.1 — Hàm tính thống kê**
+- [x] **T8.1 — Hàm tính thống kê**
   - Đọc Spec: 8.5
   - Làm: `src/study/stats.ts` (thuần): `deckMastery`, `accuracy`, `boxDistribution`, `studyStreak(dates, today)`, `topWrong(n)`, `todayCount`. Test đầy đủ.
   - Commit: `feat(stats): add statistics calculations (T8.1)`
