@@ -250,3 +250,20 @@ Tổng test: 207/207.
 Theo yêu cầu người dùng: **agent chỉ code, không commit/push. Reviewer review xong mới commit.** Đã cập nhật `AGENTS.md`, mục A file Tasks, Spec mục 13–14.
 
 **→ Được phép bắt đầu Phase 10 (T10.1).**
+
+## Review Phase 10 — 03/12/2026
+- Kết quả: **ĐẠT** (reviewer đã sửa 1 lỗi nghiêm trọng bên dưới)
+- Đã kiểm tra:
+  - **Quy trình mới**: agent không commit, để nguyên thay đổi trong thư mục làm việc ✅. Reviewer commit ở 61cca54. Vì T10.1 và T10.2 cùng sửa `pdf.ts`, `pdf.test.ts`, `generate.ts`, `expected.json`, nếu tách thì commit giữa sẽ không build/test được, nên gộp 1 commit mang cả 2 mã task.
+  - lint ✅ · typecheck ✅ · test ✅ (222/222) · build ✅. Đã thêm `pdfjs-dist` vào dependencies; `pdf-lib`, `@pdf-lib/fontkit` vào devDependencies. Font Noto Sans có kèm OFL và README ghi nguồn ✅.
+  - `extractPdf`: gom dòng theo Spec 6.3 bước 2–3, bold theo tên font, `PDF_NO_TEXT` (< 20 ký tự/trang), `PDF_ENCRYPTED` (PasswordException), `CORRUPTED` ✅. Worker nạp qua `?url`, test Node dùng bản legacy ✅. pdf.js tách thành chunk riêng, chỉ tải khi nhập PDF ✅.
+  - **Chạy app thật**: p4 → 4 câu, không lẫn header/footer; p5 → "PDF này là ảnh scan…" ✅. PDF 500 câu / 84 trang → đủ 500 câu trong ~0,5 giây ✅. Bản production (`npm start`) nạp worker từ `assets/`, không dùng CDN ✅.
+
+### Cần sửa (reviewer đã sửa ở 61cca54)
+- [x] R-10.1 — **Mất câu hỏi/đáp án vì bị nhận nhầm là header/footer.** Bộ lọc header/footer coi mọi dòng trong 15% trên/dưới trang là ứng viên, và đổi số thành `#` trước khi so. Văn bản dàn trang theo lưới dòng cố định, nên các dòng ngắn lặp lại ("A. Đúng", "B. Sai", "Đáp án: A", cả "Câu #: …") dễ rơi đúng cùng vị trí ở ≥ 60% số trang và bị xoá. Tái hiện: PDF 30 câu Đúng/Sai chỉ còn **26 câu**, mất trọn 4 câu mà không báo gì. → Chỉ xét 3 dòng ngoài cùng ở đầu/cuối mỗi trang, và **không bao giờ** coi dòng có dạng câu hỏi / đáp án / dòng "Đáp án" / giải thích / bảng đáp án là header/footer. Header thật vẫn bị loại. Test hồi quy: `pdf.test.ts` "R-10.1" (30/30 câu, header vẫn bị bỏ). Tổng test: 223/223.
+
+### Nên cải thiện (không bắt buộc)
+- Mỗi fixture PDF ~300 KB vì nhúng cả font. Có thể dùng `embedFont(..., { subset: true })` cho nhẹ repo.
+- Trang PDF xoay 90° hoặc chia nhiều cột chưa được xử lý (ngoài phạm vi MVP). Khi gặp tài liệu thật như vậy thì ghi vào backlog.
+
+**→ Được phép bắt đầu Phase 11 (T11.1).** Nhắc lại quy trình: agent **không commit**.

@@ -408,13 +408,13 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
 
 ### PHASE 10 — Đọc file PDF
 
-- [ ] **T10.1 — Fixture PDF + extractor gom dòng**
+- [x] **T10.1 — Fixture PDF + extractor gom dòng**
   - Đọc Spec: 6.3 bước 1–3
   - Làm: cài `pdfjs-dist`; devDependency `pdf-lib`, `@pdf-lib/fontkit`. Thêm font Noto Sans (giấy phép OFL, ghi nguồn trong `tests/fixtures/fonts/README.md`) để sinh PDF tiếng Việt: `p1-basic.pdf` (dạng 1, 2 trang), `p2-inline.pdf` (dạng 3), `p3-answer-key.pdf` (dạng 4). `src/import/extractors/pdf.ts` — `extractPdf(data: ArrayBuffer): Promise<DocLine[]>`. Trong app: worker qua `?url` (Spec 6.3). Trong test Node: dùng bản `pdfjs-dist/legacy/build/pdf.mjs`.
   - Xong khi: p1–p3 parse đúng expected.
   - Commit: `feat(pdf): extract text lines from pdf (T10.1)`
 
-- [ ] **T10.2 — Header/footer, PDF scan, mật khẩu, nối vào import**
+- [x] **T10.2 — Header/footer, PDF scan, mật khẩu, nối vào import**
   - Đọc Spec: 6.3 bước 4–7
   - Làm: loại header/footer lặp và số trang; `PDF_NO_TEXT`; `PDF_ENCRYPTED`; bold theo tên font (tín hiệu phụ). Sinh thêm `p4-header-footer.pdf`, `p5-no-text.pdf` (chỉ có hình chữ nhật, không chữ). Nối PDF vào `importFile.ts` (bỏ `UNSUPPORTED_TYPE` tạm ở T2.5).
   - Xong khi: p4 không lẫn header vào câu hỏi; p5 → `PDF_NO_TEXT`; import PDF từ UI chạy được.

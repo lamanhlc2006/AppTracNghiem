@@ -17,7 +17,7 @@
 | 7 — Chế độ ôn | Xong — chờ review | ĐẠT (03/12/2026) |
 | 8 — Thống kê | Xong — chờ review | ĐẠT (03/12/2026) |
 | 9 — Cài đặt & Sao lưu | Xong — chờ review | ĐẠT (03/12/2026) |
-| 10 — Đọc PDF | Chưa bắt đầu | — |
+| 10 — Đọc PDF | Xong — chờ review | ĐẠT (03/12/2026) |
 | 11 — Android | Chưa bắt đầu | — |
 | 12 — Hoàn thiện desktop | Chưa bắt đầu | — |
 
@@ -603,3 +603,30 @@ PHASE 8 XONG — CHỜ REVIEW
 - Còn tồn / cần reviewer xem: không có
 
 PHASE 9 XONG — CHỜ REVIEW
+
+### T10.1 — Fixture PDF + extractor gom dòng — DONE
+- Ngày: 03/12/2026 12:50
+- File thay đổi: package.json, package-lock.json, tests/fixtures/fonts/NotoSans-Regular.ttf, tests/fixtures/fonts/NotoSans-Bold.ttf, tests/fixtures/fonts/OFL.txt, tests/fixtures/fonts/README.md, tests/fixtures/generate.ts, tests/fixtures/expected.json, tests/fixtures/p1-basic.pdf, tests/fixtures/p2-inline.pdf, tests/fixtures/p3-answer-key.pdf, src/import/extractors/pdf.ts, src/import/extractors/pdf.test.ts
+- Đã làm:
+  - Cài `pdfjs-dist` (`^6.5.438`) và devDependencies `pdf-lib` (`^1.17.1`), `@pdf-lib/fontkit` (`^1.1.1`).
+  - Thêm bộ font Noto Sans (SIL OFL 1.1) tại `tests/fixtures/fonts/` kèm `README.md` ghi rõ nguồn gốc và giấy phép.
+  - Cập nhật `tests/fixtures/generate.ts` (hỗ trợ `--pdf-only` để không làm đổi byte các `.docx` đã có) sinh `p1-basic.pdf` (dạng 1, 2 trang), `p2-inline.pdf` (dạng 3) và `p3-answer-key.pdf` (dạng 4) cùng `tests/fixtures/expected.json`.
+  - Tạo `src/import/extractors/pdf.ts` (`extractPdf`, `groupPdfTextItems`): dùng `pdfjs-dist/build/pdf.worker.min.mjs?url` trong app và `pdfjs-dist/legacy/build/pdf.mjs` trong môi trường test Node; gom item theo `|Δy| <= 0.5 * height`, sắp theo `y` giảm dần / `x` tăng dần, chèn khoảng trắng khi khoảng cách `x > 0.25 * fontSize`, và chuẩn hoá qua `normalizeLines`.
+  - Viết 4 tests trong `src/import/extractors/pdf.test.ts` (p1–p3 khớp `expected.json` + test đơn vị gom dòng theo toạ độ).
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (38 files / 211 passed) · build ✅ · pure-core ✅
+- Quyết định riêng / lệch so với Spec: thêm cờ tuỳ chọn `--pdf-only` trong `generate.ts` để giữ nguyên byte các file `.docx` cũ, và dùng `import.meta.env.MODE === 'test'` để tách đường dẫn `pdfjs-dist/legacy/build/pdf.mjs` khỏi bundle production.
+- Còn tồn / cần reviewer xem: xử lý header/footer lặp, số trang, PDF scan (`PDF_NO_TEXT`), PDF có mật khẩu (`PDF_ENCRYPTED`), nhận diện bold theo tên font và nối vào `importFile.ts` sẽ làm ở T10.2.
+
+### T10.2 — Header/footer, PDF scan, mật khẩu, nối vào import — DONE
+- Ngày: 03/12/2026 12:57
+- File thay đổi: tests/fixtures/generate.ts, tests/fixtures/expected.json, tests/fixtures/p4-header-footer.pdf, tests/fixtures/p5-no-text.pdf, src/import/extractors/pdf.ts, src/import/extractors/pdf.test.ts, src/import/importFile.ts, src/import/importFile.test.ts, src/lib/strings.ts, src/features/import/ImportPage.test.tsx
+- Đã làm:
+  - Cập nhật `tests/fixtures/generate.ts` sinh thêm `p4-header-footer.pdf` (3 trang có header/footer lặp + số trang + câu 2 vắt qua trang 1–2) và `p5-no-text.pdf` (PDF giả scan chỉ có hình chữ nhật, không text), cùng cập nhật `tests/fixtures/expected.json`.
+  - Hoàn thiện `src/import/extractors/pdf.ts`: loại header/footer lặp lại (>= 60% số trang khi `numPages >= 2`, chuẩn hoá chữ số thành `#` tại cùng vùng `y` đầu/cuối trang) và dòng chỉ chứa số trang; bật `fontExtraProperties: true` + `getOperatorList()` để nhận diện font `Bold`/`Black`/`Heavy`/`Semibold`/`Demibold` và gắn `bold: true` lên `TextRun`; kiểm tra `< 20 × numPages` ký tự (không tính khoảng trắng) sau lọc để ném `PdfExtractError('PDF_NO_TEXT')`; bắt `PasswordException` thành `PdfExtractError('PDF_ENCRYPTED')` và các lỗi hỏng PDF thành `PdfExtractError('CORRUPTED')`.
+  - Nối `extractPdf` vào `src/import/importFile.ts` (gỡ trả về `UNSUPPORTED_TYPE` tạm thời cho `.pdf`, trả `sourceType: 'pdf'`, giữ đủ mã lỗi `PDF_NO_TEXT`, `PDF_ENCRYPTED`, `CORRUPTED`, `NO_QUESTIONS`) và cập nhật mô tả `.pdf` trong `src/lib/strings.ts`.
+  - Mở rộng tests trong `src/import/extractors/pdf.test.ts` (`p4-header-footer.pdf`, `p5-no-text.pdf`, PDF có mật khẩu, PDF hỏng, PDF chữ in đậm với `NotoSans-Bold.ttf` đi qua parser thành `correctSource: 'formatting'`), `src/import/importFile.test.ts` (nhập PDF hợp lệ, scan, mật khẩu, không có câu hỏi, không có đuôi file từ picker), và `src/features/import/ImportPage.test.tsx` (luồng UI nhập `p1-basic.pdf` sang Preview với `sourceType: 'pdf'` và báo lỗi `PDF_NO_TEXT` với `p5-no-text.pdf`).
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (38 files / 222 passed) · build ✅ · pure-core ✅
+- Quyết định riêng / lệch so với Spec: giữ bản thay đổi Phase 10 (T10.1 + T10.2) trong working directory chưa commit theo quy tắc Phase 10+ của `AGENTS.md`.
+- Còn tồn / cần reviewer xem: không có
+
+PHASE 10 XONG — CHỜ REVIEW
