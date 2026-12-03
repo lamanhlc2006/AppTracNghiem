@@ -226,3 +226,27 @@ Test hồi quy trong `srs.test.ts`. Tổng test: 179/179.
 - Trang chủ và trang Thống kê đọc toàn bộ `attemptAnswers` mỗi lần dữ liệu đổi. Hiện chưa sao, nhưng nếu sau này chậm thì chuyển sang đếm theo index `answeredAt`.
 
 **→ Được phép bắt đầu Phase 9 (T9.1).**
+
+## Review Phase 9 — 03/12/2026
+- Kết quả: **ĐẠT** (reviewer đã sửa 1 lỗi bên dưới)
+- Đã kiểm tra:
+  - 3 commit T9.1–T9.3: đúng 1 task/commit, có mã task, không nhắc tới AI. Nhật ký đúng mẫu.
+  - `npm ci` → lint ✅ · typecheck ✅ · test ✅ (207/207) · build ✅. Thêm `zod` đúng Spec.
+  - Cài đặt: theme sáng/tối/hệ thống áp dụng ngay (theo dõi cả khi hệ thống đổi), cỡ chữ qua `--font-scale`, mặc định xáo trộn/thi thử, số câu mới/ngày (có ghi "riêng từng bộ đề"), phiên bản đọc từ `package.json` ✅.
+  - `backup.ts`: validate zod, từ chối `schemaVersion` cao hơn, Gộp (giữ `updatedAt` mới hơn) / Thay thế, tất cả trong 1 transaction, lỗi giữa chừng thì rollback ✅. Không kèm `sourceFiles` ✅.
+  - Giao diện: Xuất toàn bộ (`tracnghiem-backup-YYYYMMDD-HHmm.json`), Xuất bộ đề (chỉ deck + câu hỏi), Nhập có tóm tắt, Thay thế xác nhận 2 bước, Xoá toàn bộ phải gõ `XOA`, `persist()` lúc khởi động ✅. `saveFile.ts` tách riêng để T11.2 bổ sung bản Android ✅.
+  - **Chạy app thật**: Xuất → Xoá toàn bộ → Nhập (Thay thế) → bộ đề, lịch sử thi, thống kê và cài đặt về đúng như cũ ✅. Xuất bộ đề ra file `tracnghiem-deck-d1-basic-YYYYMMDD.json` không kèm lịch sử ✅.
+
+### Cần sửa (reviewer đã sửa ở 0cabd2b)
+- [x] R-9.1 — **Sau khi Khôi phục hoặc Xoá toàn bộ, các ô số trong Cài đặt hiện giá trị cũ** (đã tái hiện trên trình duyệt: DB `exam.defaultCount = 25` nhưng ô hiện 30). Form được dựng lại ngay khi nhập xong, lúc liveQuery chưa kịp đọc lại cài đặt, nên ô nhập lấy giá trị cũ. Người dùng thấy sai, và nếu chạm vào ô thì giá trị cũ bị ghi đè trở lại. → Đọc lại cài đặt trực tiếp từ DB rồi mới dựng lại form — đã sửa ở 0cabd2b. Đã kiểm tra lại trên trình duyệt: sau Xoá ô về 40, sau Khôi phục ô về 25. Test `SettingsPage.test.tsx` có thêm kiểm tra giá trị ô (trong jsdom không tái hiện được thứ tự lỗi, nên chủ yếu kiểm chứng bằng trình duyệt).
+
+Tổng test: 207/207.
+
+### Nên cải thiện (không bắt buộc)
+- Chọn "Thay thế" với file **Xuất bộ đề** (chỉ có 1 bộ đề, không có lịch sử) sẽ xoá sạch mọi bộ đề và lịch sử khác. Hộp thoại nên báo rõ khi file không có lịch sử học, hoặc chỉ cho phép "Gộp" với loại file này.
+- Bundle đã 740 KB (jszip + zod). Phase 12 nên tách lazy-load trang Nhập/Cài đặt.
+
+### Thay đổi quy trình (từ Phase 10)
+Theo yêu cầu người dùng: **agent chỉ code, không commit/push. Reviewer review xong mới commit.** Đã cập nhật `AGENTS.md`, mục A file Tasks, Spec mục 13–14.
+
+**→ Được phép bắt đầu Phase 10 (T10.1).**

@@ -11,6 +11,10 @@
 
 ## A. Quy trình bắt buộc cho mỗi task (đọc kỹ trước khi làm)
 
+> **Thay đổi từ Phase 10 (03/12/2026): agent chỉ code, reviewer mới commit.**
+> Agent **không** chạy `git add` / `commit` / `push` / `stash` / `reset` / `checkout` / `restore` / `rebase`. Chỉ được dùng các lệnh đọc (`git status`, `git diff`, `git log`). Mọi thay đổi để nguyên trong thư mục làm việc cho tới khi reviewer review xong. Reviewer sẽ sửa lỗi rồi commit và push. Dòng `Commit:` trong mỗi task là **message gợi ý cho reviewer**, agent không tự commit.
+
+0. Trước khi bắt đầu một Phase mới: chạy `git status`. Nếu còn thay đổi chưa commit, tức là Phase trước chưa review xong → **dừng lại** và báo người dùng.
 1. **Chỉ làm 1 task một lần**, theo đúng thứ tự từ trên xuống. Không làm trước task sau, không gộp task.
 2. Trước khi bắt đầu: mở [Review_Log.md](Review_Log.md). Nếu có mục **"Cần sửa"** chưa đánh dấu xong → **sửa các mục đó trước**, rồi mới làm task mới.
 3. Đọc phần Spec được trỏ tới trong task (cột "Đọc Spec").
@@ -23,15 +27,11 @@
    npm run build
    ```
    Tất cả phải pass. Lỗi thì sửa, **không** được xoá/skip test, **không** thêm `// @ts-ignore`, `eslint-disable` để lách.
-6. Ghi log vào [Progress_Log.md](Progress_Log.md) theo mẫu (mục C bên dưới).
+6. Ghi log vào [Progress_Log.md](Progress_Log.md) theo mẫu (mục C bên dưới). Mục "File thay đổi" phải **đầy đủ** (kể cả `package.json`, `package-lock.json`, file test) để reviewer tách commit theo task.
 7. Đánh dấu `[x]` cho task trong file này.
-8. Commit (code + log + file task) — **một commit cho một task**, message có mã task ở cuối:
-   ```
-   feat(parser): add regex patterns (T1.3)
-   ```
-   Quy tắc commit xem Spec mục 14 — **cấm mọi nhắc tới AI** (không `Co-Authored-By`, không "Generated with", không 🤖, không đổi git user).
-9. `git push`.
-10. **Hết một Phase → DỪNG LẠI.** Ghi dòng `PHASE X XONG — CHỜ REVIEW` vào log, push, và báo cho người dùng. Không làm Phase tiếp theo khi chưa có review.
+8. **Không commit, không push.** Để nguyên thay đổi rồi chuyển sang task tiếp theo trong cùng Phase.
+9. **Hết một Phase → DỪNG LẠI.** Ghi dòng `PHASE X XONG — CHỜ REVIEW` vào log rồi báo cho người dùng. Không làm Phase tiếp theo khi chưa có review.
+10. (Reviewer) Review → sửa lỗi → commit theo task, message có mã task ở cuối (vd `feat(pdf): add PDF text extraction (T10.1)`), tuân thủ Spec mục 14 (**cấm mọi nhắc tới AI**) → push.
 
 ### Khi bị kẹt
 - Thử tối đa 3 cách. Vẫn không được → ghi log trạng thái `BLOCKED`, mô tả lỗi (dán thông báo lỗi), những gì đã thử, rồi **dừng lại** báo người dùng. Không tự ý đổi kiến trúc/thư viện so với Spec.
@@ -58,6 +58,7 @@
 - File thay đổi: src/import/parser/patterns.ts, src/import/parser/patterns.test.ts
 - Đã làm: (2–5 gạch đầu dòng ngắn)
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (45 passed) · build ✅
+- Commit: chưa (chờ reviewer)
 - Quyết định riêng / lệch so với Spec: (không có / mô tả)
 - Còn tồn / cần reviewer xem: (không có / mô tả)
 ```

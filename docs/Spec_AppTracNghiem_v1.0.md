@@ -651,7 +651,7 @@ Android cần thêm:
 
 > Bảng dưới là tổng quan. **Chi tiết từng bước nằm ở [Tasks_AppTracNghiem_v1.0.md](Tasks_AppTracNghiem_v1.0.md)** (mỗi Phase chia 2–10 task nhỏ, mỗi task 1 commit).
 
-Mỗi task: code → test → `npm run lint && npm run typecheck && npm test && npm run build` đều pass → ghi log → commit theo mục 14. Hết mỗi Phase dừng lại chờ review. **Definition of Done (DoD)** chung: không lỗi TS, không `any` thừa, không `console.log` sót, có test cho logic thuần.
+Mỗi task: code → test → `npm run lint && npm run typecheck && npm test && npm run build` đều pass → ghi log (không commit, từ Phase 10 reviewer mới commit). Hết mỗi Phase dừng lại chờ review → reviewer sửa lỗi và commit theo mục 14. **Definition of Done (DoD)** chung: không lỗi TS, không `any` thừa, không `console.log` sót, có test cho logic thuần.
 
 | Phase | Nội dung | Tiêu chí chấp nhận (Acceptance) |
 |---|---|---|
@@ -754,7 +754,7 @@ git log --format="%an %ae%n%B" | Select-String -Pattern "claude|anthropic|openai
 - Mỗi commit là một thay đổi có nghĩa và **build/test pass** tại commit đó. Không commit kiểu "update", "fix bug", "wip".
 
 ### 14.3 Nhánh
-- Làm trực tiếp trên `main`, **1 task = 1 commit**, push ngay sau mỗi task để người review theo dõi.
+- Làm trực tiếp trên `main`, **1 task = 1 commit**. Từ Phase 10: **coding agent không commit/push**, để nguyên thay đổi. Reviewer review xong mới commit (tách theo task khi được) và push.
 - `main` luôn build và test pass.
 
 ---

@@ -16,7 +16,7 @@
 | 6 — Thi thử | Xong — chờ review | ĐẠT (03/12/2026) |
 | 7 — Chế độ ôn | Xong — chờ review | ĐẠT (03/12/2026) |
 | 8 — Thống kê | Xong — chờ review | ĐẠT (03/12/2026) |
-| 9 — Cài đặt & Sao lưu | Xong — chờ review | — |
+| 9 — Cài đặt & Sao lưu | Xong — chờ review | ĐẠT (03/12/2026) |
 | 10 — Đọc PDF | Chưa bắt đầu | — |
 | 11 — Android | Chưa bắt đầu | — |
 | 12 — Hoàn thiện desktop | Chưa bắt đầu | — |
