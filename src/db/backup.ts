@@ -384,3 +384,32 @@ export async function importBackup(
     },
   );
 }
+
+/**
+ * Permanently wipe all user data across every IndexedDB table in a single transaction.
+ */
+export async function clearAllData(): Promise<void> {
+  await db.transaction(
+    'rw',
+    [
+      db.decks,
+      db.questions,
+      db.attempts,
+      db.attemptAnswers,
+      db.reviewStates,
+      db.sourceFiles,
+      db.settings,
+    ],
+    async () => {
+      await Promise.all([
+        db.decks.clear(),
+        db.questions.clear(),
+        db.attempts.clear(),
+        db.attemptAnswers.clear(),
+        db.reviewStates.clear(),
+        db.sourceFiles.clear(),
+        db.settings.clear(),
+      ]);
+    },
+  );
+}

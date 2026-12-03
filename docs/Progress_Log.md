@@ -16,7 +16,7 @@
 | 6 — Thi thử | Xong — chờ review | ĐẠT (03/12/2026) |
 | 7 — Chế độ ôn | Xong — chờ review | ĐẠT (03/12/2026) |
 | 8 — Thống kê | Xong — chờ review | ĐẠT (03/12/2026) |
-| 9 — Cài đặt & Sao lưu | Đang làm | — |
+| 9 — Cài đặt & Sao lưu | Xong — chờ review | — |
 | 10 — Đọc PDF | Chưa bắt đầu | — |
 | 11 — Android | Chưa bắt đầu | — |
 | 12 — Hoàn thiện desktop | Chưa bắt đầu | — |
@@ -588,3 +588,18 @@ PHASE 8 XONG — CHỜ REVIEW
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (36 files / 202 passed) · build ✅ · pure-core ✅
 - Quyết định riêng / lệch so với Spec: `exportDeck` giữ đúng khung `BackupFile` với các mảng lịch sử/cài đặt rỗng (`[]`) để tái sử dụng luôn `importBackup(..., 'merge')` khi chia sẻ bộ đề.
 - Còn tồn / cần reviewer xem: giao diện sao lưu/khôi phục, `navigator.storage.persist()` và xoá toàn bộ dữ liệu sẽ làm ở T9.3.
+
+### T9.3 — Giao diện sao lưu (web) — DONE
+- Ngày: 03/12/2026 12:35
+- File thay đổi: src/lib/platform/saveFile.ts, src/lib/platform/saveFile.test.ts, src/lib/storagePersistence.ts, src/db/repositories/settingsRepo.ts, src/db/backup.ts, src/App.tsx, src/lib/strings.ts, src/features/deck/DeckDetailPage.tsx, src/features/deck/DeckDetailPage.test.tsx, src/features/settings/BackupSection.tsx, src/features/settings/SettingsPage.tsx, src/features/settings/SettingsPage.test.tsx
+- Đã làm:
+  - Tạo `src/lib/platform/saveFile.ts` (tải file trên web qua `Blob` + `<a download>`, kèm `formatBackupFileName` dạng `tracnghiem-backup-YYYYMMDD-HHmm.json` và `formatDeckExportFileName`).
+  - Tạo `src/lib/storagePersistence.ts` và gọi `requestPersistentStorage()` khi khởi động trong `src/App.tsx`; bổ sung `getLastBackupAt`/`setLastBackupAt` vào `settingsRepo.ts` và `clearAllData()` vào `src/db/backup.ts`.
+  - Tạo `BackupSection` trên `#/settings`: hiển thị thời điểm sao lưu gần nhất, trạng thái `Lưu trữ bền vững: Có/Không`, nút `Xuất toàn bộ`, `Nhập file sao lưu` (hỗ trợ Gộp và Thay thế toàn bộ có xác nhận 2 bước), nút `Xoá toàn bộ dữ liệu` xác nhận 2 bước yêu cầu gõ `XOA`.
+  - Thêm nút `Xuất bộ đề` trên `DeckDetailPage` (`#/deck/:id`) để chia sẻ 1 bộ đề dạng JSON.
+  - Viết tests đầy đủ cho `saveFile`, `Xuất bộ đề` trong `DeckDetailPage.test.tsx`, và vòng lặp `Xuất toàn bộ → Xoá toàn bộ (gõ XOA) → Nhập thay thế` + lỗi phiên bản cao hơn trong `SettingsPage.test.tsx`.
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (37 files / 207 passed) · build ✅ · pure-core ✅
+- Quyết định riêng / lệch so với Spec: tách `SettingsFields` riêng khỏi `BackupSection` trong `SettingsPage.tsx` để reset input cài đặt bằng `key` sau khi khôi phục/xoá mà không làm mất thông báo trạng thái ở `BackupSection`.
+- Còn tồn / cần reviewer xem: không có
+
+PHASE 9 XONG — CHỜ REVIEW

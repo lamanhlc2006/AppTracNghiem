@@ -397,7 +397,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Làm: cài `zod`. `exportAll(): Promise<BackupFile>`, `exportDeck(id)`, `importBackup(json, mode: 'merge' | 'replace')` trong 1 transaction; từ chối `schemaVersion` cao hơn; validate bằng zod. Test: round-trip, file sai schema, merge giữ bản `updatedAt` mới hơn, lỗi giữa chừng không làm mất dữ liệu cũ.
   - Commit: `feat(backup): add export and import logic (T9.2)`
 
-- [ ] **T9.3 — Giao diện sao lưu (web)**
+- [x] **T9.3 — Giao diện sao lưu (web)**
   - Làm: nút Xuất toàn bộ (tải file `tracnghiem-backup-YYYYMMDD-HHmm.json`), Xuất 1 bộ đề (ở trang deck), Nhập file (chọn Gộp/Thay thế, thay thế xác nhận 2 bước). Lưu `lastBackupAt`. Gọi `navigator.storage.persist()` lúc khởi động, hiển thị trạng thái. Nút "Xoá toàn bộ dữ liệu" xác nhận 2 bước (gõ chữ XOA). Tạo `src/lib/platform/saveFile.ts` (bản web: Blob + `<a download>`) để T11.2 bổ sung bản Android.
   - Xong khi: Xuất → Xoá toàn bộ → Nhập → dữ liệu như cũ.
   - Commit: `feat(backup): add backup and restore screens (T9.3)`

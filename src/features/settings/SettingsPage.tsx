@@ -15,6 +15,7 @@ import {
   MAX_FONT_SCALE,
   MIN_FONT_SCALE,
 } from '../../lib/theme';
+import { BackupSection } from './BackupSection';
 import { FormatHelpSection } from './FormatHelpSection';
 
 const THEME_OPTIONS: { value: AppSettings['theme']; label: string }[] = [
@@ -25,11 +26,11 @@ const THEME_OPTIONS: { value: AppSettings['theme']; label: string }[] = [
 
 const FONT_PRESETS = [0.9, 1, 1.2, 1.4] as const;
 
-interface SettingsFormProps {
+interface SettingsFieldsProps {
   settings: AppSettings;
 }
 
-function SettingsForm({ settings }: SettingsFormProps) {
+function SettingsFields({ settings }: SettingsFieldsProps) {
   const [examCountInput, setExamCountInput] = useState(String(settings['exam.defaultCount']));
   const [examTimeInput, setExamTimeInput] = useState(String(settings['exam.defaultTimeMin']));
   const [srsNewInput, setSrsNewInput] = useState(String(settings['srs.newPerDay']));
@@ -280,28 +281,32 @@ function SettingsForm({ settings }: SettingsFormProps) {
           )}
         </div>
       </section>
-
-      <FormatHelpSection />
-
-      <section className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-5 py-4 text-sm shadow-xs dark:border-slate-800 dark:bg-slate-900">
-        <span className="font-medium text-slate-700 dark:text-slate-300">
-          {STRINGS.settingsPage.appInfoTitle}
-        </span>
-        <span className="text-slate-600 dark:text-slate-400">
-          {STRINGS.settingsPage.versionLabel}: <strong>v{APP_VERSION}</strong>
-        </span>
-      </section>
     </div>
   );
 }
 
 export function SettingsPage() {
+  const [formResetKey, setFormResetKey] = useState(0);
   const settings = useLiveQuery(() => getAllSettings().catch(() => DEFAULT_SETTINGS), []);
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-5">
       <h2 className="text-xl font-semibold">{STRINGS.pages.settings}</h2>
-      {settings && <SettingsForm settings={settings} />}
+      {settings && (
+        <>
+          <SettingsFields key={formResetKey} settings={settings} />
+          <BackupSection onDataReplaced={() => setFormResetKey((k) => k + 1)} />
+          <FormatHelpSection />
+          <section className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-5 py-4 text-sm shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <span className="font-medium text-slate-700 dark:text-slate-300">
+              {STRINGS.settingsPage.appInfoTitle}
+            </span>
+            <span className="text-slate-600 dark:text-slate-400">
+              {STRINGS.settingsPage.versionLabel}: <strong>v{APP_VERSION}</strong>
+            </span>
+          </section>
+        </>
+      )}
     </div>
   );
 }

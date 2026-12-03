@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect } from 'react';
 import { DEFAULT_SETTINGS, getAllSettings } from './db/repositories/settingsRepo';
+import { requestPersistentStorage } from './lib/storagePersistence';
 import { applyFontScale, applyTheme } from './lib/theme';
 import { AppRouter } from './router';
 
@@ -10,6 +11,10 @@ function App() {
     [],
     DEFAULT_SETTINGS,
   );
+
+  useEffect(() => {
+    void requestPersistentStorage();
+  }, []);
 
   useEffect(() => {
     applyTheme(settings.theme);

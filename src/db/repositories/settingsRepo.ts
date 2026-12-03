@@ -53,3 +53,16 @@ export async function getAllSettings(): Promise<AppSettings> {
   }
   return merged;
 }
+
+const LAST_BACKUP_KEY = 'lastBackupAt';
+
+/** Read the timestamp of the last full backup export, if any. */
+export async function getLastBackupAt(): Promise<number | undefined> {
+  const row = await db.settings.get(LAST_BACKUP_KEY);
+  return row && typeof row.value === 'number' && Number.isFinite(row.value) ? row.value : undefined;
+}
+
+/** Persist the timestamp of the last full backup export. */
+export async function setLastBackupAt(timestamp: number): Promise<void> {
+  await db.settings.put({ key: LAST_BACKUP_KEY, value: timestamp });
+}

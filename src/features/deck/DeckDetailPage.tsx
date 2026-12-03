@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { exportDeck } from '../../db/backup';
 import { deleteDeck, getDeck, renameDeck } from '../../db/repositories/deckRepo';
 import {
   addQuestion,
@@ -11,6 +12,7 @@ import {
 } from '../../db/repositories/questionRepo';
 import { formatDate } from '../../lib/date';
 import { stripDiacritics } from '../../lib/format';
+import { formatDeckExportFileName, saveFile } from '../../lib/platform/saveFile';
 import { STRINGS } from '../../lib/strings';
 import { StudyModesPanel } from '../practice/StudyModesPanel';
 import { DeckStatsSection } from './DeckStatsSection';
@@ -45,6 +47,8 @@ export function DeckDetailPage() {
   const [deletingDeckRedirect, setDeletingDeckRedirect] = useState(false);
   const [questionToDelete, setQuestionToDelete] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [exportingDeck, setExportingDeck] = useState(false);
+  const exportLockRef = useRef(false);
 
   const counts = useMemo(() => {
     const questions = data?.questions ?? [];
@@ -165,6 +169,26 @@ export function DeckDetailPage() {
     await deleteQuestion(target);
   };
 
+  const handleExportDeck = async () => {
+    if (exportLockRef.current || exportingDeck) return;
+    exportLockRef.current = true;
+    setExportingDeck(true);
+    setActionError(null);
+    try {
+      const payload = await exportDeck(deck.id);
+      await saveFile(
+        formatDeckExportFileName(deck.name, payload.exportedAt),
+        JSON.stringify(payload, null, 2),
+        'application/json',
+      );
+    } catch {
+      setActionError(STRINGS.deckDetail.exportDeckFailed);
+    } finally {
+      exportLockRef.current = false;
+      setExportingDeck(false);
+    }
+  };
+
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -206,6 +230,16 @@ export function DeckDetailPage() {
               {STRINGS.deckDetail.renameButton}
             </button>
           )}
+          <button
+            type="button"
+            disabled={exportingDeck}
+            onClick={() => void handleExportDeck()}
+            className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            {exportingDeck
+              ? STRINGS.deckDetail.exportingDeckButton
+              : STRINGS.deckDetail.exportDeckButton}
+          </button>
           <button
             type="button"
             onClick={() => setConfirmDeleteDeck(true)}

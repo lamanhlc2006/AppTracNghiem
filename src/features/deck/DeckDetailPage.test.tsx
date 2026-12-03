@@ -3,18 +3,20 @@ import 'fake-indexeddb/auto';
 import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../../db/db';
 import { createDeckFromParsed } from '../../db/repositories/deckRepo';
 import { getQuestionsByDeck, toggleQuestionBookmark } from '../../db/repositories/questionRepo';
 import type { ParsedQuestion } from '../../import/types';
 import { newId } from '../../lib/id';
+import * as saveFileModule from '../../lib/platform/saveFile';
 import { STRINGS } from '../../lib/strings';
 import { startOfLocalDay } from '../../study/srs';
 import { DeckDetailPage } from './DeckDetailPage';
 
 afterEach(async () => {
   cleanup();
+  vi.restoreAllMocks();
   await db.transaction(
     'rw',
     [db.decks, db.questions, db.attempts, db.attemptAnswers, db.reviewStates, db.settings],
@@ -585,5 +587,46 @@ describe('DeckDetailPage', () => {
       `/result/${finishedExamId}`,
     );
     expect(screen.getByText(/Sai 3\/4 lần/)).toBeInTheDocument();
+  });
+
+  it('exports a single deck to JSON when clicking Xuất bộ đề (T9.3)', async () => {
+    const sample: ParsedQuestion[] = [
+      {
+        sourceNumber: 1,
+        text: 'Câu xuất đề?',
+        options: [
+          { label: 'A', text: 'Đúng', lockPosition: false },
+          { label: 'B', text: 'Sai', lockPosition: false },
+        ],
+        correctLabels: ['A'],
+        type: 'single',
+        warnings: [],
+        lineRange: [0, 3],
+      },
+    ];
+    const deckId = await createDeckFromParsed('Đề chia sẻ', 'docx', undefined, sample);
+    let exportedName = '';
+    let exportedContent = '';
+    vi.spyOn(saveFileModule, 'saveFile').mockImplementation(async (name, content) => {
+      exportedName = name;
+      exportedContent = typeof content === 'string' ? content : '';
+    });
+
+    renderDeckDetail(deckId);
+    const exportBtn = await screen.findByRole('button', {
+      name: STRINGS.deckDetail.exportDeckButton,
+    });
+    fireEvent.click(exportBtn);
+
+    await waitFor(() => {
+      expect(exportedName).toMatch(/^tracnghiem-deck-de-chia-se-\d{8}\.json$/);
+    });
+    const parsed = JSON.parse(exportedContent) as {
+      decks: { id: string; name: string }[];
+      questions: { text: string }[];
+    };
+    expect(parsed.decks[0]?.id).toBe(deckId);
+    expect(parsed.decks[0]?.name).toBe('Đề chia sẻ');
+    expect(parsed.questions[0]?.text).toBe('Câu xuất đề?');
   });
 });
