@@ -36,6 +36,12 @@ export function nextReviewState(
   const intervalDays = LEITNER_INTERVAL_DAYS[nextBox];
   const prevStreak =
     prev?.correctStreak !== undefined ? prev.correctStreak : prev?.lastResult === 'correct' ? 1 : 0;
+  // Legacy states (before firstReviewedAt existed): lastReviewedAt is the first review only when
+  // seen once; otherwise the real first date is unknown but certainly earlier, so use 0 ("long ago")
+  // to keep it from counting against today's new-question quota.
+  const firstReviewedAt = !prev
+    ? now
+    : (prev.firstReviewedAt ?? (prev.timesSeen <= 1 ? (prev.lastReviewedAt ?? now) : 0));
 
   return {
     questionId: ctx.questionId,
@@ -43,7 +49,7 @@ export function nextReviewState(
     box: nextBox,
     dueAt: startOfLocalDay(now, intervalDays),
     lastReviewedAt: now,
-    firstReviewedAt: prev?.firstReviewedAt ?? prev?.lastReviewedAt ?? now,
+    firstReviewedAt,
     timesSeen: (prev?.timesSeen ?? 0) + 1,
     timesCorrect: (prev?.timesCorrect ?? 0) + (isCorrect ? 1 : 0),
     timesWrong: (prev?.timesWrong ?? 0) + (isCorrect ? 0 : 1),

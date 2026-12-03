@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ReviewState } from '../db/types';
 import { nextReviewState, startOfLocalDay } from './srs';
+import { selectDueQuestions } from './session';
 
 const CTX = { questionId: 'q-1', deckId: 'deck-1' };
 
@@ -93,6 +94,47 @@ describe('srs (Leitner)', () => {
     };
     const nextFromLegacy = nextReviewState(legacy, CTX, true, t2);
     expect(nextFromLegacy.correctStreak).toBe(2);
-    expect(nextFromLegacy.firstReviewedAt).toBe(t0);
+    // Seen twice before: the real first review date is unknown (earlier than t0) -> 0, so a
+    // legacy question reviewed again today is not counted as a "new question today" (R-7.1)
+    expect(nextFromLegacy.firstReviewedAt).toBe(0);
+
+    const legacySeenOnce: ReviewState = { ...legacy, timesSeen: 1, timesCorrect: 1, timesWrong: 0 };
+    expect(nextReviewState(legacySeenOnce, CTX, true, t2).firstReviewedAt).toBe(t0);
+  });
+
+  it('does not count a legacy question reviewed again today against the new-question quota (R-7.1)', () => {
+    const now = new Date(2026, 11, 3, 15, 0, 0).getTime();
+    const questions = Array.from({ length: 3 }, (_, i) => ({
+      id: `q${i + 1}`,
+      deckId: CTX.deckId,
+      order: i + 1,
+      text: `Câu ${i + 1}`,
+      options: [],
+      correctOptionIds: [],
+      type: 'single' as const,
+      bookmarked: 0 as const,
+      needsReview: 0 as const,
+      createdAt: 0,
+      updatedAt: 0,
+    }));
+    const legacyOld: ReviewState = {
+      questionId: 'q1',
+      deckId: CTX.deckId,
+      box: 3,
+      dueAt: startOfLocalDay(now, 0),
+      lastReviewedAt: now - 10 * 86_400_000,
+      timesSeen: 4,
+      timesCorrect: 3,
+      timesWrong: 1,
+      lastResult: 'correct',
+    };
+    const reviewedToday = nextReviewState(
+      legacyOld,
+      { questionId: 'q1', deckId: CTX.deckId },
+      true,
+      now,
+    );
+    // newPerDay = 1: the old question must not use up today's single new slot
+    expect(selectDueQuestions(questions, [reviewedToday], { now, newPerDay: 1 })).toEqual(['q2']);
   });
 });

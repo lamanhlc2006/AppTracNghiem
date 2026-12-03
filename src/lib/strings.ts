@@ -215,7 +215,7 @@ export const STRINGS = {
     backToDeck: 'Quay lại bộ đề',
     questionCounterPrefix: 'Câu',
     exitButton: 'Thoát',
-    exitConfirmTitle: 'Thoát phiên luyện tập?',
+    exitConfirmTitle: 'Thoát phiên học?',
     exitConfirmMessage: 'Các câu bạn đã trả lời đã được lưu lại.',
     exitConfirmAction: 'Thoát',
     correctBadge: '✓',
