@@ -19,7 +19,7 @@
 | 9 — Cài đặt & Sao lưu | Xong — chờ review | ĐẠT (03/12/2026) |
 | 10 — Đọc PDF | Xong — chờ review | ĐẠT (03/12/2026) |
 | 11 — Android | Xong (APK chờ JDK 21) | ĐẠT phần code (03/12/2026) |
-| 12 — Hoàn thiện desktop | Xong — chờ review | — |
+| 12 — Hoàn thiện desktop | Xong | ĐẠT (03/12/2026) |
 
 (Agent cập nhật cột "Trạng thái": `Đang làm` / `Xong — chờ review`. Cột "Review" do người review cập nhật.)
 

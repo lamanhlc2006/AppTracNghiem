@@ -297,3 +297,21 @@ Theo yêu cầu người dùng: **agent chỉ code, không commit/push. Reviewer
 - Commit: T11.1 và T11.4 cùng sửa `android/` (icon ghi đè `res/`, `build.gradle`), T11.2 và T11.3 cùng sửa `platform/index.ts` và `BackupSection.tsx`, nên gộp thành 2 commit, mỗi commit mang 2 mã task.
 
 **→ Được phép bắt đầu Phase 12 (T12.1)** song song với việc người dùng kiểm thử APK. Nhắc lại: agent **không commit**.
+
+## Review Phase 12 — 03/12/2026
+- Kết quả: **ĐẠT**, không có mục "Cần sửa". Reviewer commit T12.1 ở d363fa2, T12.2 ở 6998a56.
+- Đã kiểm tra:
+  - **Quy trình**: agent không commit ✅.
+  - `npm ci` từ đầu ✅ · lint ✅ · typecheck ✅ · test ✅ (240/240) · build ✅.
+  - `package-lock.json`: chỉ thêm 292 gói của `vite-plugin-pwa`/workbox, không xoá gói nào; vài gói `@babel/*` lên bản vá ✅.
+  - Service worker: chỉ đăng ký ở bản build, không ở dev, không trên Android (`isNative()`) ✅. Precache 18 file, gồm cả `pdf.worker` và chunk `pdf` ✅. Manifest đủ tên, icon 192/512, `standalone`, màu chủ đề ✅. Icon maskable có chữ nằm trong vùng an toàn ✅.
+  - **Chạy thật** (`npm start`, cổng 4173): service worker kích hoạt và cache đủ 18 file → **tắt hẳn server** → tải lại trang vẫn mở; nhập một file PDF tạo ngay trên trình duyệt ra đủ 2 câu, đáp án đúng ✅. Lần đầu mở, app không tự tải lại trang ✅.
+  - README: các lệnh, `start-app.bat`, phím tắt (`1–8`/`A–H`, `Enter`, `S`, `←/→`, `Esc`) khớp với code ✅.
+  - Checklist Spec 15 (T12.2): khớp kết quả các lần review trước. Các mục Android vẫn chờ chạy APK trên máy thật (xem "Còn tồn" của Phase 11) ✅.
+
+### Nên cải thiện (không bắt buộc)
+- `registerType: 'autoUpdate'` **tự tải lại trang** khi có bản build mới (ví dụ chạy lại `npm start` sau khi cập nhật code mà vẫn mở app). Bài thi và luyện tập khôi phục được, nhưng màn xem trước khi nhập và màn sửa câu hỏi sẽ mất phần chưa lưu. Có thể đổi sang `registerType: 'prompt'` kèm thông báo "Có phiên bản mới — Tải lại". Không nên chỉ tắt việc tải lại: bản cũ sẽ không còn tải được chunk `pdf` đã bị xoá khỏi cache.
+- `npm audit` báo 5 lỗ hổng, đều ở công cụ build, không vào app: `glob`/`minimatch` qua workbox-build, `tar` qua `@capacitor/cli`. Riêng `tar` sửa được bằng `npm audit fix` (không đổi bản chính).
+- Bundle chính khoảng 758 KB (gzip 220 KB). Có thể lazy-load các trang Thống kê và Cài đặt nếu muốn mở app nhanh hơn.
+
+**→ Hoàn tất 13 phase.** Việc còn lại: người dùng cài JDK 21, build APK và chạy checklist Android trên máy thật.
