@@ -208,7 +208,7 @@ Test hồi quy trong `srs.test.ts`. Tổng test: 179/179.
 
 **→ Được phép bắt đầu Phase 8 (T8.1).**
 
-## Review Phase 8 — 04/12/2026
+## Review Phase 8 — 03/12/2026
 - Kết quả: **ĐẠT** (không có lỗi cần sửa)
 - Đã kiểm tra:
   - 2 commit T8.1–T8.2: đúng 1 task/commit, có mã task, không nhắc tới AI. Nhật ký đúng mẫu.
