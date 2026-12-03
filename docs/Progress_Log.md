@@ -576,3 +576,15 @@ PHASE 8 XONG — CHỜ REVIEW
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (35 files / 197 passed) · build ✅ · pure-core ✅
 - Quyết định riêng / lệch so với Spec: đặt mục "Định dạng tài liệu được hỗ trợ" trực tiếp trên `#/settings` để khớp liên kết sẵn có từ trang Thư viện và thông báo lỗi `NO_QUESTIONS`.
 - Còn tồn / cần reviewer xem: logic và giao diện sao lưu/khôi phục + `storage.persist()` + xoá toàn bộ dữ liệu sẽ làm ở T9.2–T9.3.
+
+### T9.2 — backup.ts — DONE
+- Ngày: 03/12/2026 12:31
+- File thay đổi: package.json, package-lock.json, src/db/backup.ts, src/db/backup.test.ts
+- Đã làm:
+  - Cài `zod` (`^4.6.7`) và tạo `src/db/backup.ts` với `exportAll`, `exportDeck`, `parseBackupData`, `importBackup(input, mode: 'merge' | 'replace')` và lớp lỗi `BackupError`.
+  - Validate cấu trúc file sao lưu bằng `zod`; kiểm tra header `schemaVersion` trước khi parse chi tiết để từ chối chính xác bản sao lưu có `schemaVersion > 1` (`UNSUPPORTED_VERSION`).
+  - Thực thi `importBackup` trong 1 transaction Dexie: chế độ `replace` xoá sạch 7 bảng (kể cả `sourceFiles` tránh mồ côi) rồi ghi lại; chế độ `merge` bỏ qua trùng lặp, giữ bản `updatedAt` mới hơn cho `decks`/`questions` (và tính lại `questionCount`), giữ `lastReviewedAt` mới hơn cho `reviewStates`; rollback toàn bộ nếu có lỗi giữa chừng.
+  - Viết 5 tests trong `src/db/backup.test.ts` (round-trip đầy đủ, `exportDeck`, JSON/schema lỗi và `schemaVersion` cao hơn, merge giữ `updatedAt` mới hơn, rollback khi lỗi giữa transaction).
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (36 files / 202 passed) · build ✅ · pure-core ✅
+- Quyết định riêng / lệch so với Spec: `exportDeck` giữ đúng khung `BackupFile` với các mảng lịch sử/cài đặt rỗng (`[]`) để tái sử dụng luôn `importBackup(..., 'merge')` khi chia sẻ bộ đề.
+- Còn tồn / cần reviewer xem: giao diện sao lưu/khôi phục, `navigator.storage.persist()` và xoá toàn bộ dữ liệu sẽ làm ở T9.3.

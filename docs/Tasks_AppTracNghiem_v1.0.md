@@ -392,7 +392,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Làm: theme (sáng/tối/theo hệ thống, áp dụng ngay), cỡ chữ (áp dụng qua CSS variable), mặc định xáo trộn & thi thử, số câu mới/ngày. Trang "Định dạng tài liệu được hỗ trợ" trình bày 6 dạng ở Spec 7.1 kèm ví dụ. Hiển thị phiên bản app (đọc từ `package.json` qua `import.meta.env` / define trong Vite).
   - Commit: `feat(settings): add settings and format help (T9.1)`
 
-- [ ] **T9.2 — backup.ts**
+- [x] **T9.2 — backup.ts**
   - Đọc Spec: 10
   - Làm: cài `zod`. `exportAll(): Promise<BackupFile>`, `exportDeck(id)`, `importBackup(json, mode: 'merge' | 'replace')` trong 1 transaction; từ chối `schemaVersion` cao hơn; validate bằng zod. Test: round-trip, file sai schema, merge giữ bản `updatedAt` mới hơn, lỗi giữa chừng không làm mất dữ liệu cũ.
   - Commit: `feat(backup): add export and import logic (T9.2)`
