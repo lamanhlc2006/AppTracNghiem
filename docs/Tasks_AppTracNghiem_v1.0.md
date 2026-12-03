@@ -453,12 +453,12 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
 
 ### PHASE 12 — Hoàn thiện desktop
 
-- [ ] **T12.1 — PWA offline**
+- [x] **T12.1 — PWA offline**
   - Làm: cài `vite-plugin-pwa`, manifest (tên, icon, `display: standalone`, theme màu), precache toàn bộ asset kể cả worker pdf.js. Chỉ bật service worker ở bản build (không ở dev). Đảm bảo bản Android không bị ảnh hưởng (tắt đăng ký SW khi `isNative()`).
   - Xong khi: `npm start`, cài app từ Chrome, tắt mạng → vẫn mở, import và học được.
   - Commit: `feat(pwa): make desktop app installable offline (T12.1)`
 
-- [ ] **T12.2 — Rà soát cuối**
+- [x] **T12.2 — Rà soát cuối**
   - Làm: chạy toàn bộ checklist Spec 15, ghi kết quả từng mục (✅/❌ + ghi chú) vào log. Cập nhật README đầy đủ. Không thêm tính năng mới.
   - Commit: `docs: final checklist and readme update (T12.2)`
   - ⏸ **Hết Phase 12 → DỪNG, chờ review cuối.**

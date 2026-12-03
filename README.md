@@ -1,6 +1,17 @@
 # App Ôn Trắc Nghiệm
 
-Ứng dụng ôn tập trắc nghiệm cá nhân, chạy hoàn toàn offline trên máy tính (trình duyệt/PWA) và Android (APK qua Capacitor). Toàn bộ dữ liệu được lưu cục bộ trên thiết bị bằng IndexedDB.
+Ứng dụng ôn tập trắc nghiệm cá nhân, chạy hoàn toàn offline trên máy tính (trình duyệt / PWA) và Android (APK qua Capacitor). Toàn bộ dữ liệu được lưu cục bộ trên thiết bị bằng IndexedDB, không gửi dữ liệu ra mạng.
+
+## Tính năng chính
+
+- **Nhập tài liệu offline:** đọc file Word (`.docx`) và PDF (`.pdf`, có văn bản) ngay trên thiết bị, tự nhận diện 6 dạng câu hỏi/đáp án phổ biến, giữ thông báo tiếng Việt khi file lỗi hoặc là PDF ảnh scan.
+- **Xem trước & chỉnh sửa:** lọc câu cần kiểm tra, sửa nội dung câu hỏi/đáp án/giải thích, bật/tắt nhận đáp án theo định dạng hoặc câu đánh số rồi lưu thành bộ đề.
+- **Nhiều chế độ học:**
+  - **Luyện tập:** hiện đúng/sai và giải thích ngay, tuỳ chọn xáo câu/đáp án (`lockPosition`), lưu tiến độ làm dở để lần sau học tiếp.
+  - **Thi thử:** đếm ngược theo thời gian thực (`startedAt`), bảng điều hướng câu và gắn cờ đánh dấu, tự nộp khi hết giờ.
+  - **Ôn tập thông minh:** ôn câu hay sai, ôn theo lịch nhắc lại (Leitner 5 hộp / "Cần ôn hôm nay"), ôn câu đã đánh dấu.
+- **Thống kê & Tuỳ biến:** theo dõi chuỗi ngày học, độ chính xác, phân bố hộp Leitner, lịch sử bài thi, top câu hay sai; giao diện Sáng / Tối / Theo hệ thống và chỉnh cỡ chữ.
+- **Sao lưu & Khôi phục:** xuất/nhập toàn bộ dữ liệu hoặc chia sẻ riêng từng bộ đề dạng JSON (hỗ trợ Gộp / Thay thế, validate bằng `zod`).
 
 ## Yêu cầu môi trường
 
@@ -12,25 +23,40 @@
 npm install
 ```
 
-- **Chạy chế độ phát triển** (`http://localhost:5173`):
+- **Chạy chế độ phát triển** (`http://localhost:5173`, không bật Service Worker):
   ```powershell
   npm run dev
   ```
-- **Chạy bản build tối ưu** (`http://localhost:4173`):
+- **Chạy bản build tối ưu / PWA** (`http://localhost:4173`):
   ```powershell
   npm start
   ```
   Hoặc nhấp đúp vào file `start-app.bat` ở thư mục gốc để build, chạy server tại `http://localhost:4173` và tự mở trình duyệt mặc định.
 
-> **Lưu ý:** Dữ liệu học tập trên máy tính được lưu trong IndexedDB gắn với origin `http://localhost:4173`. Không xoá dữ liệu trình duyệt của origin này và nên sao lưu định kỳ khi sử dụng.
+### Cài đặt PWA dùng offline trên máy tính
 
-## Kiểm tra mã nguồn
+1. Khởi động bản build bằng `npm start` (hoặc `start-app.bat`) và mở `http://localhost:4173` trong Chrome hoặc Edge.
+2. Bấm biểu tượng **Cài đặt ứng dụng (Install)** ở thanh địa chỉ trình duyệt để cài thành ứng dụng cửa sổ riêng (`standalone`).
+3. Service Worker (`vite-plugin-pwa`) đã precache toàn bộ giao diện, mã nguồn và worker `pdf.js` nên khi tắt mạng vẫn mở, nhập `.docx`/`.pdf` và học bình thường. (Trên Android Capacitor, Service Worker được tắt tự động để tránh xung đột bộ nhớ đệm.)
+
+### Phím tắt trên máy tính
+
+- `1`–`8` hoặc `A`–`H`: chọn đáp án theo thứ tự hiển thị (ở câu nhiều đáp án giúp bật/tắt phương án)
+- `Enter`: sang câu tiếp theo (hoặc xác nhận câu nhiều đáp án)
+- `S`: đánh dấu / bỏ đánh dấu câu hỏi hiện tại
+- `←` / `→`: chuyển câu trước / sau trong chế độ thi thử
+- `Esc`: đóng hộp thoại đang mở hoặc mở xác nhận thoát phiên học/thi
+
+> **Lưu ý dữ liệu:** Dữ liệu học tập trên máy tính được lưu trong IndexedDB gắn với origin `http://localhost:4173`. Không xoá dữ liệu trình duyệt của origin này và nên xuất file sao lưu định kỳ.
+
+## Kiểm tra mã nguồn & dữ liệu mẫu
 
 ```powershell
-npm run lint
-npm run typecheck
-npm test
-npm run build
+npm run lint        # Kiểm tra ESLint
+npm run typecheck   # Kiểm tra TypeScript (tsc -b --noEmit)
+npm test            # Chạy unit & component test (Vitest)
+npm run build       # Build bản production (tạo dist/ và Service Worker PWA)
+npm run fixtures    # Sinh lại bộ file .docx và .pdf mẫu trong tests/fixtures/
 ```
 
 ## Build APK Android (Debug & Release)
@@ -79,6 +105,16 @@ npx @capacitor/assets generate --android --iconBackgroundColor '#2563EB' --iconB
    File đầu ra: `android/app/build/outputs/apk/release/app-release.apk`.
 
 > **Cảnh báo bảo mật:** Các file `*.jks`, `*.keystore` và `keystore.properties` đã được liệt kê trong `.gitignore` — **tuyệt đối không bao giờ commit** lên git. Mất keystore sẽ không thể cập nhật đè lên phiên bản đã cài trên thiết bị (người dùng phải gỡ app và mất dữ liệu nếu chưa sao lưu).
+
+## Cấu trúc thư mục chính
+
+- `src/import/`: lõi đọc `.docx`/`.pdf` và bộ tách câu hỏi/đáp án (pure TypeScript)
+- `src/study/`: logic chấm điểm, xáo trộn, Leitner SRS, phiên học và thống kê (pure TypeScript)
+- `src/db/`: schema IndexedDB (`Dexie`), repositories và module sao lưu/khôi phục (`zod`)
+- `src/features/`: các màn hình UI theo tính năng (`library`, `import`, `deck`, `practice`, `exam`, `stats`, `settings`)
+- `src/lib/platform/`: lớp trừu tượng nền tảng Web / Android (tải & chia sẻ file, nút Back, nhắc sao lưu)
+- `android/` & `assets/`: project Capacitor Android và bộ icon/splash gốc
+- `tests/fixtures/`: script sinh và các file `.docx` / `.pdf` mẫu phục vụ kiểm thử
 
 ## Tài liệu dự án
 

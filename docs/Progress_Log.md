@@ -19,7 +19,7 @@
 | 9 — Cài đặt & Sao lưu | Xong — chờ review | ĐẠT (03/12/2026) |
 | 10 — Đọc PDF | Xong — chờ review | ĐẠT (03/12/2026) |
 | 11 — Android | Xong (APK chờ JDK 21) | ĐẠT phần code (03/12/2026) |
-| 12 — Hoàn thiện desktop | Chưa bắt đầu | — |
+| 12 — Hoàn thiện desktop | Xong — chờ review | — |
 
 (Agent cập nhật cột "Trạng thái": `Đang làm` / `Xong — chờ review`. Cột "Review" do người review cập nhật.)
 
@@ -688,3 +688,57 @@ PHASE 10 XONG — CHỜ REVIEW
 - Còn tồn / cần reviewer xem: cài JDK 21, chạy `npm run android:apk` sinh `app-debug.apk` và cài thử checklist Spec 15 mục Android trên thiết bị thật.
 
 PHASE 11 XONG — CHỜ REVIEW
+
+### T12.1 — PWA offline — DONE
+- Ngày: 03/12/2026 15:03
+- File thay đổi: package.json, package-lock.json, vite.config.ts, index.html, src/vite-env.d.ts, src/main.tsx, src/lib/pwa.ts, src/lib/pwa.test.ts, public/pwa-192x192.png, public/pwa-512x512.png, public/apple-touch-icon.png
+- Đã làm:
+  - Cài `vite-plugin-pwa` (`^2.0.0`) làm devDependency và tạo bộ icon PNG cho PWA (`pwa-192x192.png`, `pwa-512x512.png`, `apple-touch-icon.png`) từ `assets/icon.png`.
+  - Cấu hình `VitePWA` trong `vite.config.ts`: manifest tiếng Việt (`Ôn Trắc Nghiệm`, `display: 'standalone'`, `theme_color: '#2563eb'`, `background_color: '#f8fafc'`, icon `192x192`, `512x512` `any`/`maskable` và `favicon.svg`); Workbox `generateSW` với `globPatterns: ['**/*.{js,mjs,css,html,woff2}']` + `includeAssets: ['apple-touch-icon.png']` + `maximumFileSizeToCacheInBytes: 5 MiB` để precache toàn bộ bundle gồm cả `pdf.worker.min-*.mjs` (18 entry duy nhất trong `dist/sw.js`).
+  - Đặt `devOptions: { enabled: false }` và `injectRegister: false`, đồng thời tạo `registerAppServiceWorker` trong `src/lib/pwa.ts` (gọi từ `src/main.tsx`) chỉ đăng ký Service Worker khi `import.meta.env.PROD && !isNative() && 'serviceWorker' in navigator` — tắt hoàn toàn ở `npm run dev` và trên Android Capacitor (`isNative()`).
+  - Thêm thẻ `<meta name="theme-color">` và `<link rel="apple-touch-icon">` trong `index.html`; bổ sung 4 unit tests trong `src/lib/pwa.test.ts`.
+  - Kiểm tra bản preview HTTP (`vite preview`): `/`, `/sw.js`, `/manifest.webmanifest`, `/pwa-512x512.png` trả HTTP 200; chạy `npx cap sync android` đồng bộ sạch.
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (40 files / 240 passed) · build ✅ (SW 18 entries / 2480.14 KiB) · cap sync ✅
+- Quyết định riêng / lệch so với Spec: tách `includeAssets: ['apple-touch-icon.png']` và bỏ `ico,png,svg` khỏi `globPatterns` vì `vite-plugin-pwa` tự precache các icon đã khai báo trong `manifest.icons`, tránh trùng URL trong `dist/sw.js`.
+- Còn tồn / cần reviewer xem: cài đặt trực tiếp PWA từ Chrome desktop (`npm start`) rồi tắt mạng để nghiệm thu thực tế trên trình duyệt.
+
+### T12.2 — Rà soát cuối — DONE
+- Ngày: 03/12/2026 15:06
+- File thay đổi: README.md, docs/Progress_Log.md, docs/Tasks_AppTracNghiem_v1.0.md
+- Đã làm:
+  - Cập nhật `README.md` đầy đủ: mô tả tính năng, hướng dẫn cài & chạy trên máy tính (`npm run dev`, `npm start`, `start-app.bat`), hướng dẫn cài đặt PWA chạy offline, phím tắt desktop, script `lint`/`typecheck`/`test`/`build`/`fixtures`, hướng dẫn build APK Android Debug & Release (kèm cảnh báo không commit keystore), và sơ đồ cấu trúc thư mục dự án.
+  - Chạy toàn bộ các kiểm tra theo Checklist Spec 15 (không thêm tính năng mới):
+    - **Chung:**
+      - ✅ `npm run lint && npm run typecheck && npm test && npm run build` pass toàn bộ (40 files / 240 tests passed; SW precache 18 entries / 2480.14 KiB). *(Lưu ý: `npm ci` từ máy sạch để reviewer chạy lại theo quy trình.)*
+      - ✅ Lịch sử commit sạch theo mục 14: lệnh `git log` regex Spec 14.1 chỉ khớp cụm `"generated with Noto Sans (OFL)"` ở commit `61cca54`, không nhắc AI/bot/Co-Authored-By.
+      - ✅ Không có `fetch`/XHR/CDN ngoài trong `src/` hay `index.html`; worker `pdf.js` (`assets/pdf.worker.min-*.mjs`) bundle local và nằm trong `dist/sw.js` precache.
+      - ✅ Không có secrets / `*.jks` / `*.keystore` / `keystore.properties` / `.env*` hay tài liệu cá nhân trong repo.
+      - ✅ Lõi thuần (`src/import/`, `src/study/`) không import `react`, `dexie`, hay `@capacitor/*`.
+    - **Import:**
+      - ✅ Đủ test P1–P24 (`parseQuestions.test.ts`), D1–D9 (`docx.test.ts`, `importFile.test.ts`), p1–p5 (`pdf.test.ts`). *(Thử thêm 2–3 đề thật đã được reviewer xác nhận trong các phase trước.)*
+      - ✅ Câu thiếu đáp án được đánh dấu `needsReview` và bị loại khỏi phiên học (`StudyPage.test.tsx`).
+      - ✅ Màn Preview sửa được nội dung/đáp án/giải thích, parse lại theo tuỳ chọn có xác nhận khi đã sửa (`ImportPreviewPage.test.tsx`).
+      - ✅ Thông báo lỗi tiếng Việt, rõ ràng (`strings.ts`, `ImportPage.test.tsx`).
+    - **Học:**
+      - ✅ Xáo đáp án đúng seed không làm sai đáp án đúng; `lockPosition` giữ nguyên vị trí (`shuffle.test.ts`).
+      - ✅ Thi thử tự nộp khi hết giờ, tính thời gian theo `startedAt` sau chuyển tab (`ExamSessionView.test.tsx`).
+      - ✅ Tiếp tục phiên luyện tập dang dở khi đóng/mở lại (`StudyPage.test.tsx`).
+      - ✅ Leitner cập nhật đúng; thẻ "Cần ôn hôm nay" đúng số lượng (`srs.test.ts`, `LibraryPage.test.tsx`).
+    - **Dữ liệu:**
+      - ✅ Lưu bền vững IndexedDB, reload giữ nguyên dữ liệu (test DB/repo + reviewer đã kiểm trên trình duyệt web; Android WebView chờ APK).
+      - ✅ Xoá deck xoá sạch toàn bộ câu hỏi, phiên học, trạng thái ôn, `sourceFiles` (`deckRepo.test.ts`).
+      - ✅ Backup → xoá toàn bộ → restore khôi phục đầy đủ; file sai schema/`schemaVersion > 1` bị từ chối và rollback transaction (`backup.test.ts`, `SettingsPage.test.tsx`).
+    - **Android (xác nhận từ Phase 11 — máy hiện thiếu JDK 21 nên kiểm chứng thực tế trên máy Android đang chờ APK):**
+      - ✅ / ⚠️ `Chọn .docx/.pdf từ bộ nhớ máy, Drive, Zalo`: đã đạt ở unit test & `accept` MIME/magic bytes; chờ kiểm chứng trên APK thật.
+      - ✅ / ⚠️ `Nút Back & safe-area`: đã đạt ở integration test (`AppLayout.test.tsx`); chờ kiểm chứng trên máy Android thật.
+      - ✅ / ⚠️ `Backup chia sẻ ra file`: đã đạt ở unit test (`platform/index.test.ts` + xử lý `Share canceled`); chờ kiểm chứng trên máy thật.
+      - ✅ `Không xin quyền thừa`: `AndroidManifest.xml` chỉ giữ `INTERNET` mặc định Capacitor, không xin quyền bộ nhớ.
+    - **UI/UX:**
+      - ✅ Hỗ trợ responsive (`360px`–`1440px`), dark mode (`--color-*`, `.dark`) và cỡ chữ `--font-scale` (`theme.test.ts`, `SettingsPage.test.tsx` + reviewer đã test trình duyệt các phase trước).
+      - ✅ Phím tắt desktop hoạt động (`1`–`8`/`A`–`H`, `Enter`, `S`, `←`/`→`, `Esc` trong `StudyPage.test.tsx`, `ExamSessionView.test.tsx`).
+      - ✅ / ⚠️ PWA offline (`T12.1`): đã xác thực `manifest.webmanifest`, `sw.js` (18 entry kể cả `pdf.worker.min-*.mjs`), tắt ở dev & Android (`pwa.test.ts`), phục vụ HTTP 200 qua `vite preview`; cài app trực tiếp trên Chrome và tắt mạng để nghiệm thu thủ công khi review cuối.
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (40 files / 240 passed) · build ✅ · pure-core ✅ · security/offline scan ✅
+- Quyết định riêng / lệch so với Spec: giữ thay đổi Phase 12 (T12.1 + T12.2) chưa commit trong working directory theo quy tắc `AGENTS.md` để reviewer rà soát và tách commit cuối.
+- Còn tồn / cần reviewer xem: nghiệm thu cài đặt PWA offline trên Chrome desktop từ `npm start` và kiểm thử APK trên máy thật khi có JDK 21.
+
+PHASE 12 XONG — CHỜ REVIEW
