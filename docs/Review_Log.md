@@ -207,3 +207,22 @@ Test hồi quy trong `srs.test.ts`. Tổng test: 179/179.
 - Attempt của các chế độ ôn bị bỏ dở do tắt app vẫn ở trạng thái chưa xong. Phase 8 chỉ thống kê attempt có `finishedAt`.
 
 **→ Được phép bắt đầu Phase 8 (T8.1).**
+
+## Review Phase 8 — 04/12/2026
+- Kết quả: **ĐẠT** (không có lỗi cần sửa)
+- Đã kiểm tra:
+  - 2 commit T8.1–T8.2: đúng 1 task/commit, có mã task, không nhắc tới AI. Nhật ký đúng mẫu.
+  - `npm ci` → lint ✅ · typecheck ✅ · test ✅ (193/193) · build ✅.
+  - `src/study/stats.ts` là hàm thuần. `deckMastery` (hộp ≥ 4 / tổng), `accuracy`, `boxDistribution` (thêm `unseen` để tổng khớp số câu), `studyStreak` theo ngày địa phương (chưa học hôm nay vẫn giữ chuỗi tới hôm qua), `topWrong` bỏ qua câu đã xoá, `todayCount`, `recentExams` chỉ lấy bài thi đã nộp (`finishedAt`) — đúng các ghi chú review Phase 6–7 ✅.
+  - Biểu đồ tự vẽ bằng div, không chia cho 0 khi chưa có dữ liệu ✅.
+  - Trang chủ (chuỗi ngày, câu hôm nay, % thành thạo thật trên thẻ deck), trang deck, trang `#/stats` ✅.
+  - **Chạy app thật**: làm 1 bài thi 4 câu, đối chiếu số liệu: 5 câu đã làm, 40% đúng, hộp 1 = 2 / hộp 2 = 2, lịch sử thi 5.0/10, top câu sai đúng số lần ✅. Khổ điện thoại 375px không bị tràn ngang ✅.
+
+### Cần sửa
+- (không có)
+
+### Nên cải thiện (không bắt buộc)
+- `ExamHistoryChart`: bài thi 0 điểm vẫn vẽ cột cao tối thiểu 8%, nhìn như có điểm. Có thể vẽ cột 0 điểm bằng một vạch mỏng khác màu.
+- Trang chủ và trang Thống kê đọc toàn bộ `attemptAnswers` mỗi lần dữ liệu đổi. Hiện chưa sao, nhưng nếu sau này chậm thì chuyển sang đếm theo index `answeredAt`.
+
+**→ Được phép bắt đầu Phase 9 (T9.1).**
