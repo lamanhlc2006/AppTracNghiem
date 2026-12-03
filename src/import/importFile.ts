@@ -1,4 +1,5 @@
 import { extractDocx, NotDocxError } from './extractors/docx';
+import { extractPdf, PdfExtractError } from './extractors/pdf';
 import { parseQuestions } from './parser/parseQuestions';
 import type { DocLine, DocxFlags, ImportErrorCode, ParseOptions, ParseResult } from './types';
 
@@ -41,6 +42,25 @@ function getExtension(fileName: string): string {
   return dot > 0 ? base.slice(dot + 1).toLowerCase() : '';
 }
 
+function buildParseOutcome(
+  lines: DocLine[],
+  flags: DocxFlags,
+  sourceType: 'docx' | 'pdf',
+  opts?: ParseOptions,
+): ImportFileResult {
+  const result = parseQuestions(lines, { ...opts, flags });
+  if (result.questions.length === 0) {
+    return { ok: false, code: 'NO_QUESTIONS' };
+  }
+  return {
+    ok: true,
+    result,
+    lines,
+    flags,
+    sourceType,
+  };
+}
+
 /**
  * Validate, extract, and parse a user-selected document file into questions.
  */
@@ -65,30 +85,27 @@ export async function importFile(file: File, opts?: ParseOptions): Promise<Impor
   }
 
   if (kind === 'pdf') {
-    // PDF extractor will be wired in T10.2
-    return { ok: false, code: 'UNSUPPORTED_TYPE' };
+    try {
+      const lines = await extractPdf(data);
+      return buildParseOutcome(lines, {}, 'pdf', opts);
+    } catch (err) {
+      if (err instanceof PdfExtractError) {
+        return { ok: false, code: err.code };
+      }
+      return { ok: false, code: 'CORRUPTED' };
+    }
   }
 
   if (kind !== 'zip') {
-    return { ok: false, code: ext === 'docx' ? 'CORRUPTED' : 'UNSUPPORTED_TYPE' };
+    return {
+      ok: false,
+      code: ext === 'docx' || ext === 'pdf' ? 'CORRUPTED' : 'UNSUPPORTED_TYPE',
+    };
   }
 
   try {
     const extracted = await extractDocx(data);
-    const result = parseQuestions(extracted.lines, {
-      ...opts,
-      flags: extracted.flags,
-    });
-    if (result.questions.length === 0) {
-      return { ok: false, code: 'NO_QUESTIONS' };
-    }
-    return {
-      ok: true,
-      result,
-      lines: extracted.lines,
-      flags: extracted.flags,
-      sourceType: 'docx',
-    };
+    return buildParseOutcome(extracted.lines, extracted.flags, 'docx', opts);
   } catch (err) {
     // A ZIP that is not a Word file (.xlsx, .pptx, .zip...) is unsupported, not broken.
     if (err instanceof NotDocxError && ext !== 'docx') {

@@ -81,4 +81,39 @@ describe('ImportPage', () => {
       expect(screen.getByRole('alert')).toHaveTextContent(STRINGS.importErrors.CORRUPTED);
     });
   });
+
+  it('imports p1-basic.pdf, sets sourceType pdf in store, and navigates to preview', async () => {
+    const buf = await readFile(path.join(FIXTURES_DIR, 'p1-basic.pdf'));
+    const file = new File([new Uint8Array(buf)], 'p1-basic.pdf', {
+      type: 'application/pdf',
+    });
+
+    renderImportPage();
+    const input = screen.getByLabelText(STRINGS.importPage.fileInputLabel);
+    fireEvent.change(input, { target: { files: [file] } });
+
+    await waitFor(() => {
+      expect(screen.getByText('Preview Screen')).toBeInTheDocument();
+    });
+
+    const state = useImportStore.getState();
+    expect(state.file?.name).toBe('p1-basic.pdf');
+    expect(state.sourceType).toBe('pdf');
+    expect(state.result?.questions).toHaveLength(4);
+  });
+
+  it('shows Vietnamese PDF_NO_TEXT error when selecting scanned p5-no-text.pdf', async () => {
+    const buf = await readFile(path.join(FIXTURES_DIR, 'p5-no-text.pdf'));
+    const scannedPdf = new File([new Uint8Array(buf)], 'p5-no-text.pdf', {
+      type: 'application/pdf',
+    });
+
+    renderImportPage();
+    const input = screen.getByLabelText(STRINGS.importPage.fileInputLabel);
+    fireEvent.change(input, { target: { files: [scannedPdf] } });
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(STRINGS.importErrors.PDF_NO_TEXT);
+    });
+  });
 });

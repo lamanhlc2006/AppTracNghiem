@@ -1,135 +1,50 @@
 {
   "d1-basic.docx": {
     "count": 4,
-    "answers": [
-      [
-        "A"
-      ],
-      [
-        "C"
-      ],
-      [
-        "B"
-      ],
-      [
-        "D"
-      ]
-    ]
+    "answers": [["A"], ["C"], ["B"], ["D"]]
   },
   "d2-bold.docx": {
     "count": 4,
-    "answers": [
-      [
-        "A"
-      ],
-      [
-        "C"
-      ],
-      [
-        "B"
-      ],
-      [
-        "D"
-      ]
-    ]
+    "answers": [["A"], ["C"], ["B"], ["D"]]
   },
   "d3-underline.docx": {
     "count": 4,
-    "answers": [
-      [
-        "A"
-      ],
-      [
-        "C"
-      ],
-      [
-        "B"
-      ],
-      [
-        "D"
-      ]
-    ]
+    "answers": [["A"], ["C"], ["B"], ["D"]]
   },
   "d4-red.docx": {
     "count": 4,
-    "answers": [
-      [
-        "A"
-      ],
-      [
-        "C"
-      ],
-      [
-        "B"
-      ],
-      [
-        "D"
-      ]
-    ]
+    "answers": [["A"], ["C"], ["B"], ["D"]]
   },
   "d5-highlight.docx": {
     "count": 4,
-    "answers": [
-      [
-        "A"
-      ],
-      [
-        "C"
-      ],
-      [
-        "B"
-      ],
-      [
-        "D"
-      ]
-    ]
+    "answers": [["A"], ["C"], ["B"], ["D"]]
   },
   "d6-numbering.docx": {
     "count": 4,
-    "answers": [
-      [
-        "A"
-      ],
-      [
-        "C"
-      ],
-      [
-        "B"
-      ],
-      [
-        "D"
-      ]
-    ]
+    "answers": [["A"], ["C"], ["B"], ["D"]]
   },
   "d7-answer-table.docx": {
     "count": 4,
-    "answers": [
-      [
-        "A"
-      ],
-      [
-        "C"
-      ],
-      [
-        "B"
-      ],
-      [
-        "D"
-      ]
-    ]
+    "answers": [["A"], ["C"], ["B"], ["D"]]
   },
   "d8-image.docx": {
     "count": 3,
-    "answers": [
-      [
-        "A"
-      ],
-      [
-        "C"
-      ],
-      [
-        "B"
-      ]
-    ]
+    "answers": [["A"], ["C"], ["B"]]
+  },
+  "p1-basic.pdf": {
+    "count": 4,
+    "answers": [["A"], ["C"], ["B"], ["D"]]
+  },
+  "p2-inline.pdf": {
+    "count": 4,
+    "answers": [["A"], ["C"], ["B"], ["D"]]
+  },
+  "p3-answer-key.pdf": {
+    "count": 4,
+    "answers": [["A"], ["C"], ["B"], ["D"]]
+  },
+  "p4-header-footer.pdf": {
+    "count": 4,
+    "answers": [["A"], ["C"], ["B"], ["D"]]
   }
 }

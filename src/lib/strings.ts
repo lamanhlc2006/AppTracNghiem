@@ -32,12 +32,13 @@ export const STRINGS = {
     FILE_TOO_LARGE: 'File lớn hơn 50 MB.',
   },
   importPage: {
-    subtitle: 'Chọn file Word (.docx) chứa câu hỏi trắc nghiệm để tự động tách thành bộ đề.',
+    subtitle:
+      'Chọn file Word (.docx) hoặc PDF (.pdf) chứa câu hỏi trắc nghiệm để tự động tách thành bộ đề.',
     dropHint: 'Kéo và thả file vào đây, hoặc bấm nút bên dưới để chọn file',
     pickButton: 'Chọn file tài liệu',
     fileInputLabel: 'Chọn file tài liệu (.docx, .pdf)',
     supportedHint:
-      'Hỗ trợ file .docx (tối đa 50 MB). Toàn bộ quá trình xử lý diễn ra trên thiết bị.',
+      'Hỗ trợ file .docx và .pdf (tối đa 50 MB). Toàn bộ quá trình xử lý diễn ra trên thiết bị.',
     processing: 'Đang đọc và phân tích tài liệu...',
     backToLibrary: 'Quay lại thư viện',
   },
