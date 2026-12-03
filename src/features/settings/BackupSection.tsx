@@ -11,7 +11,7 @@ import {
 } from '../../db/backup';
 import { getLastBackupAt, setLastBackupAt } from '../../db/repositories/settingsRepo';
 import { formatDate } from '../../lib/date';
-import { formatBackupFileName, saveFile } from '../../lib/platform/saveFile';
+import { formatBackupFileName, saveFile, useBackHandler } from '../../lib/platform';
 import { getStoragePersistenceStatus, type PersistenceStatus } from '../../lib/storagePersistence';
 import { STRINGS } from '../../lib/strings';
 import { useImportStore } from '../import/importStore';
@@ -87,6 +87,20 @@ export function BackupSection({ onDataReplaced }: BackupSectionProps) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [clearModalOpen, clearing, importing, pendingBackup]);
 
+  useBackHandler(Boolean(pendingBackup || clearModalOpen), () => {
+    if (importing || clearing) {
+      return true;
+    }
+    if (pendingBackup) {
+      setPendingBackup(null);
+      setReplaceStep2(false);
+    } else if (clearModalOpen) {
+      setClearModalOpen(false);
+      setClearConfirmInput('');
+    }
+    return true;
+  });
+
   const handleExportAll = async () => {
     if (actionLockRef.current || exporting) {
       return;
@@ -97,11 +111,14 @@ export function BackupSection({ onDataReplaced }: BackupSectionProps) {
     setErrorMessage(null);
     try {
       const backup = await exportAll();
-      await saveFile(
+      const result = await saveFile(
         formatBackupFileName(backup.exportedAt),
         JSON.stringify(backup, null, 2),
         'application/json',
       );
+      if (result === 'cancelled') {
+        return;
+      }
       await setLastBackupAt(backup.exportedAt);
       setStatusMessage(STRINGS.settingsPage.exportSuccess);
     } catch {
@@ -291,7 +308,7 @@ export function BackupSection({ onDataReplaced }: BackupSectionProps) {
 
       {pendingBackup && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          className="safe-area-modal fixed inset-0 z-50 flex items-center justify-center bg-black/50"
           onClick={() => {
             if (!importing) {
               setPendingBackup(null);
@@ -303,7 +320,7 @@ export function BackupSection({ onDataReplaced }: BackupSectionProps) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="backup-import-dialog-title"
-            className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
+            className="max-h-full w-full max-w-md overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
             onClick={(e) => e.stopPropagation()}
           >
             <h3 id="backup-import-dialog-title" className="text-lg font-semibold">
@@ -389,7 +406,7 @@ export function BackupSection({ onDataReplaced }: BackupSectionProps) {
 
       {clearModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          className="safe-area-modal fixed inset-0 z-50 flex items-center justify-center bg-black/50"
           onClick={() => {
             if (!clearing) {
               setClearModalOpen(false);
@@ -401,7 +418,7 @@ export function BackupSection({ onDataReplaced }: BackupSectionProps) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="clear-all-dialog-title"
-            className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
+            className="max-h-full w-full max-w-md overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
             onClick={(e) => e.stopPropagation()}
           >
             <h3

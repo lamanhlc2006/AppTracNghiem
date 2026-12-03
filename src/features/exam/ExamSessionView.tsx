@@ -8,6 +8,7 @@ import {
 } from '../../db/repositories/attemptRepo';
 import { toggleQuestionBookmark } from '../../db/repositories/questionRepo';
 import type { Attempt, Deck, ID, Question } from '../../db/types';
+import { useBackHandler } from '../../lib/platform';
 import { STRINGS } from '../../lib/strings';
 import { isAnswerCorrect } from '../../study/scoring';
 import { arrangeOptions, createRng, deriveQuestionSeed } from '../../study/shuffle';
@@ -63,6 +64,13 @@ export function ExamSessionView({
   const [bookmarking, setBookmarking] = useState(false);
   const [submitConfirmOpen, setSubmitConfirmOpen] = useState(false);
   const [exitOpen, setExitOpen] = useState(false);
+
+  useBackHandler(!exitOpen && !submitConfirmOpen, () => {
+    if (!submitting) {
+      setExitOpen(true);
+    }
+    return true;
+  });
   const [actionError, setActionError] = useState<string | null>(null);
 
   const submitLockRef = useRef(false);
@@ -642,7 +650,7 @@ export function ExamSessionView({
           useStudySessionStore.getState().clearSession(attempt.id);
           void discardUnfinishedAttempt(attempt.id)
             .catch(() => undefined)
-            .finally(() => navigate(`/deck/${attempt.deckId}`));
+            .finally(() => navigate(`/deck/${attempt.deckId}`, { replace: true }));
         }}
       />
     </div>

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useBackHandler } from '../lib/platform';
 import { STRINGS } from '../lib/strings';
 
 export interface ConfirmDialogProps {
@@ -35,20 +36,25 @@ export function ConfirmDialog({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, onCancel]);
 
+  useBackHandler(open, () => {
+    onCancel();
+    return true;
+  });
+
   if (!open) {
     return null;
   }
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="safe-area-modal fixed inset-0 z-50 flex items-center justify-center bg-black/50"
       onClick={onCancel}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
-        className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
+        className="max-h-full w-full max-w-md overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
         onClick={(e) => e.stopPropagation()}
       >
         <h3 id="confirm-dialog-title" className="text-base font-semibold">

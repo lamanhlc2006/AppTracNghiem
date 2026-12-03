@@ -6,9 +6,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../../db/db';
 import { createDeckFromParsed } from '../../db/repositories/deckRepo';
 import { getQuestionsByDeck } from '../../db/repositories/questionRepo';
-import { getAllSettings, setSetting } from '../../db/repositories/settingsRepo';
+import { getAllSettings, getLastBackupAt, setSetting } from '../../db/repositories/settingsRepo';
 import type { ParsedQuestion } from '../../import/types';
-import * as saveFileModule from '../../lib/platform/saveFile';
+import * as saveFileModule from '../../lib/platform';
 import { STRINGS } from '../../lib/strings';
 import { APP_VERSION } from '../../lib/theme';
 import { SettingsPage } from './SettingsPage';
@@ -132,6 +132,7 @@ describe('SettingsPage backup & clear all (T9.3)', () => {
     vi.spyOn(saveFileModule, 'saveFile').mockImplementation(async (name, content) => {
       savedFileName = name;
       savedJson = typeof content === 'string' ? content : '';
+      return 'saved' as const;
     });
 
     render(<SettingsPage />);
@@ -211,6 +212,20 @@ describe('SettingsPage backup & clear all (T9.3)', () => {
     await waitFor(() => {
       expect(screen.getByLabelText(STRINGS.settingsPage.examDefaultCountLabel)).toHaveValue(25);
     });
+  });
+
+  it('R-11.3: closing the Android share sheet is neither an error nor a backup', async () => {
+    vi.spyOn(saveFileModule, 'saveFile').mockResolvedValue('cancelled');
+    render(<SettingsPage />);
+    await screen.findByText(STRINGS.settingsPage.persistenceGranted);
+
+    const exportBtn = screen.getByRole('button', { name: STRINGS.settingsPage.exportAllButton });
+    fireEvent.click(exportBtn);
+    await waitFor(() => expect(exportBtn).toBeEnabled());
+    expect(saveFileModule.saveFile).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(STRINGS.settingsPage.exportFailed)).not.toBeInTheDocument();
+    expect(screen.queryByText(STRINGS.settingsPage.exportSuccess)).not.toBeInTheDocument();
+    expect(await getLastBackupAt()).toBeUndefined();
   });
 
   it('shows Vietnamese error for invalid or newer-version backup file without modifying data', async () => {

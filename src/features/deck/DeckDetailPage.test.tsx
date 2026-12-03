@@ -9,7 +9,7 @@ import { createDeckFromParsed } from '../../db/repositories/deckRepo';
 import { getQuestionsByDeck, toggleQuestionBookmark } from '../../db/repositories/questionRepo';
 import type { ParsedQuestion } from '../../import/types';
 import { newId } from '../../lib/id';
-import * as saveFileModule from '../../lib/platform/saveFile';
+import * as saveFileModule from '../../lib/platform';
 import { STRINGS } from '../../lib/strings';
 import { startOfLocalDay } from '../../study/srs';
 import { DeckDetailPage } from './DeckDetailPage';
@@ -610,6 +610,7 @@ describe('DeckDetailPage', () => {
     vi.spyOn(saveFileModule, 'saveFile').mockImplementation(async (name, content) => {
       exportedName = name;
       exportedContent = typeof content === 'string' ? content : '';
+      return 'saved' as const;
     });
 
     renderDeckDetail(deckId);

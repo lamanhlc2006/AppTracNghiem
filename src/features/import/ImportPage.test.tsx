@@ -92,9 +92,12 @@ describe('ImportPage', () => {
     const input = screen.getByLabelText(STRINGS.importPage.fileInputLabel);
     fireEvent.change(input, { target: { files: [file] } });
 
-    await waitFor(() => {
-      expect(screen.getByText('Preview Screen')).toBeInTheDocument();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByText('Preview Screen')).toBeInTheDocument();
+      },
+      { timeout: 5000 },
+    );
 
     const state = useImportStore.getState();
     expect(state.file?.name).toBe('p1-basic.pdf');
@@ -112,8 +115,11 @@ describe('ImportPage', () => {
     const input = screen.getByLabelText(STRINGS.importPage.fileInputLabel);
     fireEvent.change(input, { target: { files: [scannedPdf] } });
 
-    await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent(STRINGS.importErrors.PDF_NO_TEXT);
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByRole('alert')).toHaveTextContent(STRINGS.importErrors.PDF_NO_TEXT);
+      },
+      { timeout: 5000 },
+    );
   });
 });

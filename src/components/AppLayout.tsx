@@ -1,5 +1,8 @@
-import { NavLink, Outlet } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { exitApp, listenBackButton, runRegisteredBackHandlers } from '../lib/platform';
 import { STRINGS } from '../lib/strings';
+import { ConfirmDialog } from './ConfirmDialog';
 
 const NAV_ITEMS = [
   { to: '/', label: STRINGS.nav.library, end: true },
@@ -8,11 +11,37 @@ const NAV_ITEMS = [
 ] as const;
 
 export function AppLayout() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [exitAppConfirmOpen, setExitAppConfirmOpen] = useState(false);
+
+  const pathRef = useRef(location.pathname);
+  useEffect(() => {
+    pathRef.current = location.pathname;
+  }, [location.pathname]);
+
+  useEffect(() => {
+    return listenBackButton((canGoBack) => {
+      if (runRegisteredBackHandlers()) {
+        return;
+      }
+      if (pathRef.current !== '/') {
+        if (canGoBack) {
+          navigate(-1);
+        } else {
+          navigate('/', { replace: true });
+        }
+        return;
+      }
+      setExitAppConfirmOpen(true);
+    });
+  }, [navigate]);
+
   return (
     <div className="safe-area-root flex min-h-dvh flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <header
         className="sticky top-0 z-10 border-b border-slate-200 bg-white px-4 dark:border-slate-800 dark:bg-slate-900"
-        style={{ paddingTop: 'env(safe-area-inset-top)' }}
+        style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
       >
         <div className="flex h-14 items-center">
           <h1 className="text-lg font-bold tracking-tight">{STRINGS.appName}</h1>
@@ -42,7 +71,7 @@ export function AppLayout() {
           ))}
         </nav>
 
-        <main className="flex-1 p-4 pb-20 md:p-6 md:pb-6">
+        <main className="safe-area-main flex-1 p-4 md:p-6">
           <Outlet />
         </main>
       </div>
@@ -50,7 +79,7 @@ export function AppLayout() {
       <nav
         aria-label={STRINGS.nav.mobileAriaLabel}
         className="fixed inset-x-0 bottom-0 z-10 flex border-t border-slate-200 bg-white md:hidden dark:border-slate-800 dark:bg-slate-900"
-        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
         {NAV_ITEMS.map((item) => (
           <NavLink
@@ -69,6 +98,18 @@ export function AppLayout() {
           </NavLink>
         ))}
       </nav>
+
+      <ConfirmDialog
+        open={exitAppConfirmOpen}
+        title={STRINGS.exitAppConfirm.title}
+        message={STRINGS.exitAppConfirm.message}
+        confirmLabel={STRINGS.exitAppConfirm.confirmAction}
+        onCancel={() => setExitAppConfirmOpen(false)}
+        onConfirm={() => {
+          setExitAppConfirmOpen(false);
+          void exitApp();
+        }}
+      />
     </div>
   );
 }

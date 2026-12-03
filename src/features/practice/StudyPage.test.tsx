@@ -2,7 +2,7 @@
 import 'fake-indexeddb/auto';
 import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
 import { db } from '../../db/db';
 import { createDeckFromParsed } from '../../db/repositories/deckRepo';
@@ -166,6 +166,51 @@ describe('StudyPage (T5.5)', () => {
     });
     const attempts = await db.attempts.where('deckId').equals(deckId).toArray();
     expect(attempts[0]!.finishedAt).toBeUndefined();
+  });
+});
+
+describe('StudyPage back stack (R-11.1)', () => {
+  function BackProbe() {
+    const navigate = useNavigate();
+    return (
+      <button type="button" onClick={() => navigate(-1)}>
+        HardwareBack
+      </button>
+    );
+  }
+
+  it('does not return to the exited study session when going back from the deck', async () => {
+    const deckId = await seedSampleDeck();
+    render(
+      <MemoryRouter initialEntries={['/', `/deck/${deckId}`]} initialIndex={1}>
+        <BackProbe />
+        <Routes>
+          <Route path="/" element={<div>LibraryHome</div>} />
+          <Route path="/deck/:id" element={<DeckDetailPage />} />
+          <Route path="/study/:attemptId" element={<StudyPage />} />
+          <Route path="/result/:attemptId" element={<ResultPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: /Luyện tập/ }));
+    await screen.findByRole('heading', { name: 'Câu 1/2' });
+    fireEvent.click(screen.getByRole('button', { name: STRINGS.studyPage.exitButton }));
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: STRINGS.studyPage.exitConfirmAction,
+      }),
+    );
+    await screen.findByRole('heading', { name: 'Đề mẫu' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'HardwareBack' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('heading', { name: 'Câu 1/2' })).not.toBeInTheDocument();
+    });
+    expect(screen.getByRole('heading', { name: 'Đề mẫu' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'HardwareBack' }));
+    expect(await screen.findByText('LibraryHome')).toBeInTheDocument();
   });
 });
 

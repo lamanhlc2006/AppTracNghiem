@@ -12,7 +12,7 @@ import {
 } from '../../db/repositories/questionRepo';
 import { formatDate } from '../../lib/date';
 import { stripDiacritics } from '../../lib/format';
-import { formatDeckExportFileName, saveFile } from '../../lib/platform/saveFile';
+import { formatDeckExportFileName, saveFile } from '../../lib/platform';
 import { STRINGS } from '../../lib/strings';
 import { StudyModesPanel } from '../practice/StudyModesPanel';
 import { DeckStatsSection } from './DeckStatsSection';

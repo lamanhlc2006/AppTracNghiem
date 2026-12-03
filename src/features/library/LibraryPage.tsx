@@ -5,11 +5,12 @@ import { listAllAttemptAnswers, listAllAttempts } from '../../db/repositories/at
 import { listDecks } from '../../db/repositories/deckRepo';
 import { getAllQuestions } from '../../db/repositories/questionRepo';
 import { listAllReviewStates } from '../../db/repositories/reviewRepo';
-import { getSetting } from '../../db/repositories/settingsRepo';
+import { getLastBackupAt, getSetting } from '../../db/repositories/settingsRepo';
 import type { Deck, ID, Question, ReviewState } from '../../db/types';
 import { formatDate } from '../../lib/date';
 import { formatPercent } from '../../lib/format';
 import { groupByDeckId } from '../../lib/groupByDeck';
+import { isAndroid, shouldShowBackupReminder } from '../../lib/platform';
 import { STRINGS } from '../../lib/strings';
 import { useFocusRefreshTick } from '../../lib/useFocusRefresh';
 import { selectDueQuestions } from '../../study/session';
@@ -29,18 +30,30 @@ export function LibraryPage() {
   const focusTick = useFocusRefreshTick();
 
   const data = useLiveQuery(async () => {
-    const [decks, questions, reviewStates, attempts, answers, newPerDay] = await Promise.all([
-      listDecks(),
-      getAllQuestions(),
-      listAllReviewStates(),
-      listAllAttempts(),
-      listAllAttemptAnswers(),
-      getSetting('srs.newPerDay'),
-    ]);
-    return { decks, questions, reviewStates, attempts, answers, newPerDay, now: Date.now() };
+    const [decks, questions, reviewStates, attempts, answers, newPerDay, lastBackupAt] =
+      await Promise.all([
+        listDecks(),
+        getAllQuestions(),
+        listAllReviewStates(),
+        listAllAttempts(),
+        listAllAttemptAnswers(),
+        getSetting('srs.newPerDay'),
+        getLastBackupAt(),
+      ]);
+    return {
+      decks,
+      questions,
+      reviewStates,
+      attempts,
+      answers,
+      newPerDay,
+      lastBackupAt,
+      now: Date.now(),
+    };
   }, [focusTick]);
 
   const [dueModalOpen, setDueModalOpen] = useState(false);
+  const [backupReminderDismissed, setBackupReminderDismissed] = useState(false);
   const [launchingDeckId, setLaunchingDeckId] = useState<ID | null>(null);
   const [dueModalError, setDueModalError] = useState<string | null>(null);
   const launchLockRef = useRef(false);
@@ -133,6 +146,23 @@ export function LibraryPage() {
   };
 
   const decks = data?.decks;
+  const oldestDeckCreatedAt = useMemo(() => {
+    if (!decks || decks.length === 0) {
+      return null;
+    }
+    return Math.min(...decks.map((d) => d.createdAt));
+  }, [decks]);
+
+  const showBackupReminder =
+    !backupReminderDismissed &&
+    data !== undefined &&
+    shouldShowBackupReminder({
+      isAndroidDevice: isAndroid(),
+      hasDecks: data.decks.length > 0,
+      lastBackupAt: data.lastBackupAt ?? null,
+      oldestDeckCreatedAt,
+      now: data.now,
+    });
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-5">
@@ -145,6 +175,35 @@ export function LibraryPage() {
           {STRINGS.libraryPage.importButton}
         </Link>
       </div>
+
+      {showBackupReminder && (
+        <aside
+          aria-label={STRINGS.backupReminder.title}
+          className="flex flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950 sm:flex-row sm:items-center sm:justify-between dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"
+        >
+          <div className="flex flex-col gap-0.5">
+            <p className="text-sm font-semibold">{STRINGS.backupReminder.title}</p>
+            <p className="text-xs text-amber-900 dark:text-amber-200">
+              {STRINGS.backupReminder.message}
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <Link
+              to="/settings"
+              className="inline-flex min-h-11 items-center rounded-lg bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-slate-950 dark:hover:bg-amber-400"
+            >
+              {STRINGS.backupReminder.action}
+            </Link>
+            <button
+              type="button"
+              onClick={() => setBackupReminderDismissed(true)}
+              className="inline-flex min-h-11 items-center rounded-lg border border-amber-300 px-3 py-2 text-xs font-medium text-amber-900 hover:bg-amber-100 dark:border-amber-700 dark:text-amber-100 dark:hover:bg-amber-900/50"
+            >
+              {STRINGS.backupReminder.dismiss}
+            </button>
+          </div>
+        </aside>
+      )}
 
       {decks && decks.length === 0 && (
         <section className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-slate-300 bg-white p-6 dark:border-slate-700 dark:bg-slate-900">

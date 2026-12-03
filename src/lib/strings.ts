@@ -21,6 +21,18 @@ export const STRINGS = {
     notFoundDescription: 'Đường dẫn này không tồn tại.',
     backHome: 'Về trang chủ',
   },
+  exitAppConfirm: {
+    title: 'Thoát ứng dụng?',
+    message: 'Bạn có muốn thoát Ôn Trắc Nghiệm không?',
+    confirmAction: 'Thoát',
+  },
+  backupReminder: {
+    title: 'Nhắc sao lưu dữ liệu',
+    message:
+      'Đã hơn 7 ngày bạn chưa sao lưu. Trên Android, dữ liệu sẽ bị mất nếu gỡ app hoặc xoá dữ liệu ứng dụng.',
+    action: 'Sao lưu ngay',
+    dismiss: 'Để sau',
+  },
   importErrors: {
     DOC_LEGACY:
       'File .doc (Word cũ) chưa được hỗ trợ. Hãy mở bằng Word → Lưu thành (Save As) → chọn định dạng .docx.',

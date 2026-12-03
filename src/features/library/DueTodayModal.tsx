@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import type { Deck, ID } from '../../db/types';
+import { useBackHandler } from '../../lib/platform';
 import { STRINGS } from '../../lib/strings';
 
 export interface DueDeckItem {
@@ -37,13 +38,20 @@ export function DueTodayModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [launchingDeckId, onClose, open]);
 
+  useBackHandler(open, () => {
+    if (launchingDeckId === null) {
+      onClose();
+    }
+    return true;
+  });
+
   if (!open) {
     return null;
   }
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="safe-area-modal fixed inset-0 z-50 flex items-center justify-center bg-black/50"
       onClick={() => {
         if (launchingDeckId === null) {
           onClose();
@@ -54,7 +62,7 @@ export function DueTodayModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="due-today-modal-title"
-        className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
+        className="max-h-full w-full max-w-md overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
         onClick={(e) => e.stopPropagation()}
       >
         <h3 id="due-today-modal-title" className="text-lg font-semibold">

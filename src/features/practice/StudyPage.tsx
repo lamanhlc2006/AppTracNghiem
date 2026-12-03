@@ -12,6 +12,7 @@ import {
 import { getDeck } from '../../db/repositories/deckRepo';
 import { getQuestionsByDeck, toggleQuestionBookmark } from '../../db/repositories/questionRepo';
 import type { Attempt, Deck, ID, Question } from '../../db/types';
+import { useBackHandler } from '../../lib/platform';
 import { STRINGS } from '../../lib/strings';
 import { isAnswerCorrect } from '../../study/scoring';
 import { buildPracticeQueue } from '../../study/session';
@@ -293,7 +294,7 @@ export function StudyPage() {
         await closeAbandonedAttempt(context.attempt.id);
         useStudySessionStore.getState().clearSession(context.attempt.id);
       }
-      navigate(`/deck/${context.attempt.deckId}`);
+      navigate(`/deck/${context.attempt.deckId}`, { replace: true });
     } catch {
       exitLockRef.current = false;
       setActionError(STRINGS.studyPage.saveError);
@@ -418,6 +419,18 @@ export function StudyPage() {
     submitted,
     submitting,
   ]);
+
+  const studyBackActive =
+    !loading &&
+    context !== null &&
+    context.queue.length > 0 &&
+    context.attempt.mode !== 'exam' &&
+    !exitOpen;
+
+  useBackHandler(studyBackActive, () => {
+    setExitOpen(true);
+    return true;
+  });
 
   if (loading) {
     return (

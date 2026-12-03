@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useBackHandler } from '../../lib/platform';
 import { STRINGS } from '../../lib/strings';
 
 export interface ExamConfig {
@@ -63,6 +64,13 @@ function ExamSetupDialogForm({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onCancel, submitting]);
 
+  useBackHandler(true, () => {
+    if (!submitting) {
+      onCancel();
+    }
+    return true;
+  });
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting || maxQuestions <= 0) {
@@ -99,7 +107,7 @@ function ExamSetupDialogForm({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="safe-area-modal fixed inset-0 z-50 flex items-center justify-center bg-black/50"
       onClick={() => {
         if (!submitting) {
           onCancel();
@@ -110,7 +118,7 @@ function ExamSetupDialogForm({
         role="dialog"
         aria-modal="true"
         aria-labelledby="exam-setup-dialog-title"
-        className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
+        className="max-h-full w-full max-w-md overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
         onClick={(e) => e.stopPropagation()}
       >
         <h3 id="exam-setup-dialog-title" className="text-lg font-semibold">
