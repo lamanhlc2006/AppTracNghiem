@@ -6,8 +6,10 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
 import { db } from '../../db/db';
 import { createDeckFromParsed } from '../../db/repositories/deckRepo';
+import { getQuestionsByDeck, toggleQuestionBookmark } from '../../db/repositories/questionRepo';
 import type { ParsedQuestion } from '../../import/types';
 import { STRINGS } from '../../lib/strings';
+import { startOfLocalDay } from '../../study/srs';
 import { DeckDetailPage } from './DeckDetailPage';
 
 afterEach(async () => {
@@ -74,12 +76,16 @@ describe('DeckDetailPage', () => {
       expect(screen.getByRole('heading', { name: 'Địa lý' })).toBeInTheDocument();
     });
 
-    // Practice & Exam modes are active while upcoming modes stay disabled
+    // Practice, Exam & SRS (1 unseen valid question) are active while empty review modes stay disabled
     const practiceBtn = screen.getByRole('button', { name: /Luyện tập/ });
     expect(practiceBtn).toBeEnabled();
     expect(screen.getByText(/Bỏ qua 1 câu cần kiểm tra/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Thi thử/ })).toBeEnabled();
     expect(screen.getByRole('button', { name: /Ôn câu sai/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Câu đánh dấu/ })).toBeDisabled();
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Ôn tập ngắt quãng/ })).toBeEnabled();
+    });
 
     // Accent-insensitive search ("thu do" matches "Thủ đô")
     const searchInput = screen.getByLabelText(STRINGS.deckDetail.searchAriaLabel);
@@ -97,6 +103,7 @@ describe('DeckDetailPage', () => {
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Đánh dấu (1)' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Câu đánh dấu/ })).toBeEnabled();
     });
 
     // Filter bookmarked
@@ -364,5 +371,92 @@ describe('DeckDetailPage', () => {
     });
     expect(attempts[0]?.queue).toHaveLength(3);
     expect(typeof attempts[0]?.seed).toBe('number');
+  });
+
+  it('shows counts on wrong/srs/bookmark buttons, disables when 0, and launches each mode (T7.2)', async () => {
+    const sample: ParsedQuestion[] = [1, 2, 3].map((n) => ({
+      sourceNumber: n,
+      text: `Câu ${n}?`,
+      options: [
+        { label: 'A', text: 'Đúng', lockPosition: false },
+        { label: 'B', text: 'Sai', lockPosition: false },
+      ],
+      correctLabels: ['A'],
+      type: 'single',
+      warnings: [],
+      lineRange: [n * 3, n * 3 + 2],
+    }));
+    const deckId = await createDeckFromParsed('Đề ôn tập', 'docx', undefined, sample);
+    const questions = await getQuestionsByDeck(deckId);
+    const q1 = questions[0]!;
+    const q2 = questions[1]!;
+    const q3 = questions[2]!;
+
+    const now = Date.now();
+    // q1: answered wrong yesterday (due + in wrong pool)
+    // q2: answered right yesterday, due tomorrow (not due, not wrong)
+    // q3: unseen (due as new card) + bookmarked
+    await db.reviewStates.bulkPut([
+      {
+        questionId: q1.id,
+        deckId,
+        box: 1,
+        dueAt: startOfLocalDay(now, -1),
+        firstReviewedAt: startOfLocalDay(now, -1),
+        lastReviewedAt: startOfLocalDay(now, -1),
+        timesSeen: 1,
+        timesCorrect: 0,
+        timesWrong: 1,
+        lastResult: 'wrong',
+        correctStreak: 0,
+      },
+      {
+        questionId: q2.id,
+        deckId,
+        box: 2,
+        dueAt: startOfLocalDay(now, 1),
+        firstReviewedAt: startOfLocalDay(now, -1),
+        lastReviewedAt: now - 3_600_000,
+        timesSeen: 1,
+        timesCorrect: 1,
+        timesWrong: 0,
+        lastResult: 'correct',
+        correctStreak: 1,
+      },
+    ]);
+    await toggleQuestionBookmark(q3.id);
+
+    // Launch Ôn câu sai (1 câu)
+    renderDeckDetail(deckId);
+    const wrongBtn = await screen.findByRole('button', { name: /Ôn câu sai\s*1 câu/ });
+    const srsBtn = screen.getByRole('button', { name: /Ôn tập ngắt quãng\s*2 câu/ });
+    const bookmarkBtn = screen.getByRole('button', { name: /Câu đánh dấu\s*1 câu/ });
+    expect(wrongBtn).toBeEnabled();
+    expect(srsBtn).toBeEnabled();
+    expect(bookmarkBtn).toBeEnabled();
+
+    fireEvent.click(wrongBtn);
+    await waitFor(() => expect(screen.getByText('StudyScreen')).toBeInTheDocument());
+
+    // Launch Ôn tập ngắt quãng (2 câu: q1 due + q3 unseen)
+    cleanup();
+    renderDeckDetail(deckId);
+    fireEvent.click(await screen.findByRole('button', { name: /Ôn tập ngắt quãng\s*2 câu/ }));
+    await waitFor(() => expect(screen.getByText('StudyScreen')).toBeInTheDocument());
+
+    // Launch Câu đánh dấu (1 câu: q3)
+    cleanup();
+    renderDeckDetail(deckId);
+    fireEvent.click(await screen.findByRole('button', { name: /Câu đánh dấu\s*1 câu/ }));
+    await waitFor(() => expect(screen.getByText('StudyScreen')).toBeInTheDocument());
+
+    const attempts = await db.attempts.where('deckId').equals(deckId).toArray();
+    expect(attempts.map((a) => a.mode).sort()).toEqual(['bookmark', 'srs', 'wrong']);
+    const wrongAttempt = attempts.find((a) => a.mode === 'wrong');
+    const srsAttempt = attempts.find((a) => a.mode === 'srs');
+    const bookmarkAttempt = attempts.find((a) => a.mode === 'bookmark');
+    expect(wrongAttempt?.queue).toEqual([q1.id]);
+    expect(new Set(srsAttempt?.queue)).toEqual(new Set([q1.id, q3.id]));
+    expect(bookmarkAttempt?.queue).toEqual([q3.id]);
   });
 });

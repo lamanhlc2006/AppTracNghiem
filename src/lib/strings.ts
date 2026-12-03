@@ -108,12 +108,18 @@ export const STRINGS = {
     masteryLabel: 'Thành thạo',
     lastStudiedLabel: 'Lần học gần nhất',
     neverStudied: 'Chưa học',
+    dueTodayLabel: 'Cần ôn hôm nay',
+    dueTodayActiveHint: 'Bấm để chọn bộ đề ôn tập ngắt quãng',
+    dueTodayDoneHint: 'Bạn đã hoàn thành tất cả câu cần ôn hôm nay',
+    dueModalTitle: 'Chọn bộ đề để ôn hôm nay',
+    dueModalSubtitle: 'Chọn một bộ đề có câu đến hạn hoặc câu mới để bắt đầu ôn tập ngắt quãng.',
+    dueModalClose: 'Đóng',
+    dueModalStartFailed: 'Không thể bắt đầu phiên ôn tập. Hãy thử lại.',
   },
   deckDetail: {
     notFound: 'Không tìm thấy bộ đề này.',
     sourceFileLabel: 'File nguồn',
     studyModesTitle: 'Chế độ học',
-    comingSoon: 'Sắp có',
     modes: {
       practice: 'Luyện tập',
       exam: 'Thi thử',
@@ -158,6 +164,7 @@ export const STRINGS = {
     practiceRestartButton: 'Bắt đầu lại',
     examSubtitle: 'Theo thời gian',
     examStartFailed: 'Không thể tạo bài thi. Hãy thử lại.',
+    reviewStartFailed: 'Không thể bắt đầu phiên ôn tập. Hãy thử lại.',
   },
   examSetup: {
     title: 'Cấu hình bài thi',

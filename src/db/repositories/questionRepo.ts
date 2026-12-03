@@ -87,6 +87,11 @@ export async function getQuestionsByDeck(deckId: ID): Promise<Question[]> {
   return db.questions.where('deckId').equals(deckId).sortBy('order');
 }
 
+/** Read all questions across all decks. */
+export async function getAllQuestions(): Promise<Question[]> {
+  return db.questions.toArray();
+}
+
 /** Read a single question by ID. */
 export async function getQuestion(id: ID): Promise<Question | undefined> {
   return db.questions.get(id);

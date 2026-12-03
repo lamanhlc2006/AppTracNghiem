@@ -13,6 +13,7 @@ describe('settingsRepo', () => {
     expect(await getSetting('fontScale')).toBe(1);
     expect(await getSetting('keepSourceFile')).toBe(true);
     expect(await getSetting('exam.defaultCount')).toBe(40);
+    expect(await getSetting('srs.newPerDay')).toBe(20);
     expect(await getAllSettings()).toEqual(DEFAULT_SETTINGS);
   });
 

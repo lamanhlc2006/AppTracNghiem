@@ -8,6 +8,7 @@ export interface AppSettings {
   'practice.autoNext': boolean;
   'exam.defaultCount': number;
   'exam.defaultTimeMin': number;
+  'srs.newPerDay': number;
   keepSourceFile: boolean;
 }
 
@@ -19,6 +20,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   'practice.autoNext': false,
   'exam.defaultCount': 40,
   'exam.defaultTimeMin': 45,
+  'srs.newPerDay': 20,
   keepSourceFile: true,
 };
 

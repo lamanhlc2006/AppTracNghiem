@@ -452,4 +452,35 @@ describe('StudyPage (T5.7)', () => {
     expect(reviews[0]?.timesSeen).toBe(1);
     expect(reviews[0]?.box).toBe(2);
   });
+
+  it('closes review mode attempts cleanly when exiting after answering some questions (T7.2)', async () => {
+    const deckId = await seedSampleDeck();
+    renderPracticeFlow(`/deck/${deckId}`);
+
+    const srsBtn = await screen.findByRole('button', { name: /Ôn tập ngắt quãng\s*2 câu/ });
+    fireEvent.click(srsBtn);
+
+    await screen.findByRole('heading', { name: 'Câu 1/2' });
+    fireEvent.click(screen.getByRole('button', { name: /Hà Nội/ }));
+    await screen.findByText(/Chính xác!/);
+
+    fireEvent.click(screen.getByRole('button', { name: STRINGS.studyPage.exitButton }));
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: STRINGS.studyPage.exitConfirmAction }),
+    );
+
+    await screen.findByRole('heading', { name: 'Đề mẫu' });
+
+    const attempts = await db.attempts.where('deckId').equals(deckId).toArray();
+    expect(attempts).toHaveLength(1);
+    expect(attempts[0]?.mode).toBe('srs');
+    expect(attempts[0]?.finishedAt).toBeTypeOf('number');
+    expect(attempts[0]?.correct).toBe(1);
+
+    // Remaining due count updated from 2 to 1
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Ôn tập ngắt quãng\s*1 câu/ })).toBeEnabled();
+    });
+  });
 });

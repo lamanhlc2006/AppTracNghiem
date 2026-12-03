@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import {
+  closeAbandonedAttempt,
   finishAttempt,
   getAttempt,
   getAttemptAnswers,
@@ -56,6 +57,7 @@ export function StudyPage() {
   // would both pass a `submitting` state check and record the answer twice.
   const submitLockRef = useRef(false);
   const advanceLockRef = useRef(false);
+  const exitLockRef = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -142,6 +144,7 @@ export function StudyPage() {
       setActionError(null);
       submitLockRef.current = existingAnswer !== undefined;
       advanceLockRef.current = false;
+      exitLockRef.current = false;
       questionStartedAtRef.current = nowMs();
       setLoading(false);
     }
@@ -279,6 +282,24 @@ export function StudyPage() {
     }
   }, [context, cursor, finishing, navigate, submitting]);
 
+  const handleConfirmExit = useCallback(async () => {
+    if (!context || exitLockRef.current) {
+      return;
+    }
+    exitLockRef.current = true;
+    setExitOpen(false);
+    try {
+      if (context.attempt.mode !== 'practice') {
+        await closeAbandonedAttempt(context.attempt.id);
+        useStudySessionStore.getState().clearSession(context.attempt.id);
+      }
+      navigate(`/deck/${context.attempt.deckId}`);
+    } catch {
+      exitLockRef.current = false;
+      setActionError(STRINGS.studyPage.saveError);
+    }
+  }, [context, navigate]);
+
   const handleToggleBookmark = useCallback(async () => {
     if (!currentQuestion || bookmarking) {
       return;
@@ -305,7 +326,7 @@ export function StudyPage() {
     }
   }, [bookmarking, currentQuestion]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (
       loading ||
       !context ||
@@ -468,11 +489,10 @@ export function StudyPage() {
       <header className="flex flex-col gap-2.5">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            {deck && (
-              <p className="truncate text-xs font-medium text-slate-500 dark:text-slate-400">
-                {deck.name}
-              </p>
-            )}
+            <p className="truncate text-xs font-medium text-slate-500 dark:text-slate-400">
+              {deck ? `${deck.name} · ` : ''}
+              {STRINGS.deckDetail.modes[attempt.mode]}
+            </p>
             <h2 className="text-lg font-semibold">
               {STRINGS.studyPage.questionCounterPrefix} {cursor + 1}/{totalQuestions}
             </h2>
@@ -712,10 +732,7 @@ export function StudyPage() {
         message={STRINGS.studyPage.exitConfirmMessage}
         confirmLabel={STRINGS.studyPage.exitConfirmAction}
         onCancel={() => setExitOpen(false)}
-        onConfirm={() => {
-          setExitOpen(false);
-          navigate(`/deck/${attempt.deckId}`);
-        }}
+        onConfirm={() => void handleConfirmExit()}
       />
     </div>
   );

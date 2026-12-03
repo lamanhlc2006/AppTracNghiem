@@ -364,7 +364,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Làm: trong `session.ts`: `selectWrongQuestions`, `selectDueQuestions(now, newPerDay)`, `selectBookmarked` (hàm thuần nhận dữ liệu đã đọc sẵn). Quy tắc "trả lời đúng 2 lần liên tiếp thì rời danh sách câu sai" (thêm trường `correctStreak` vào `ReviewState` nếu cần, ghi log). Test đầy đủ.
   - Commit: `feat(study): select questions for review modes (T7.1)`
 
-- [ ] **T7.2 — Giao diện các chế độ ôn + thẻ "Cần ôn hôm nay"**
+- [x] **T7.2 — Giao diện các chế độ ôn + thẻ "Cần ôn hôm nay"**
   - Làm: bật 3 nút chế độ ở trang deck (hiện số câu, disable khi 0). Trang chủ: thẻ "Cần ôn hôm nay: N câu" (tổng mọi deck) → bấm vào chọn deck để ôn.
   - Commit: `feat(review): add review modes and due card (T7.2)`
   - ⏸ **Hết Phase 7 → DỪNG, chờ review.**

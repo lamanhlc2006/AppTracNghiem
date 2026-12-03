@@ -14,7 +14,7 @@
 | 4 — Thư viện & bộ đề | Xong — chờ review | ĐẠT (02/12/2026) |
 | 5 — Luyện tập | Xong — chờ review | ĐẠT (03/12/2026) |
 | 6 — Thi thử | Xong — chờ review | ĐẠT (03/12/2026) |
-| 7 — Chế độ ôn | Đang làm | — |
+| 7 — Chế độ ôn | Xong — chờ review | — |
 | 8 — Thống kê | Chưa bắt đầu | — |
 | 9 — Cài đặt & Sao lưu | Chưa bắt đầu | — |
 | 10 — Đọc PDF | Chưa bắt đầu | — |
@@ -523,3 +523,18 @@ PHASE 6 XONG — CHỜ REVIEW
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (31 files / 175 passed) · build ✅ · pure-core ✅
 - Quyết định riêng / lệch so với Spec: bổ sung `firstReviewedAt?: number` ngoài `correctStreak?: number` (cùng không đánh index nên không nâng version DB) để hàm thuần `selectDueQuestions` trừ chính xác số câu mới đã học trong ngày khỏi hạn mức `newPerDay`.
 - Còn tồn / cần reviewer xem: giao diện bật 3 chế độ ôn và thẻ "Cần ôn hôm nay" sẽ làm ở T7.2.
+
+### T7.2 — Giao diện các chế độ ôn + thẻ "Cần ôn hôm nay" — DONE
+- Ngày: 03/12/2026 10:31
+- File thay đổi: src/db/repositories/reviewRepo.ts, src/db/repositories/questionRepo.ts, src/db/repositories/settingsRepo.ts, src/db/repositories/settingsRepo.test.ts, src/lib/strings.ts, src/lib/useFocusRefresh.ts, src/features/practice/reviewSession.ts, src/features/practice/StudyModesPanel.tsx, src/features/practice/StudyPage.tsx, src/features/practice/StudyPage.test.tsx, src/features/library/DueTodayModal.tsx, src/features/library/LibraryPage.tsx, src/features/library/LibraryPage.test.tsx, src/features/deck/DeckDetailPage.test.tsx
+- Đã làm:
+  - Bổ sung `getReviewStatesByDeck`/`listAllReviewStates` (`reviewRepo.ts`), `getAllQuestions` (`questionRepo.ts`), thiết lập `'srs.newPerDay': 20` (`settingsRepo.ts`), `useFocusRefreshTick` (`useFocusRefresh.ts`) và helper dùng chung `launchReviewAttempt` (`reviewSession.ts`).
+  - Bật 3 nút chế độ `Ôn câu sai`, `Ôn tập ngắt quãng`, `Câu đánh dấu` trên `StudyModesPanel` (`DeckDetailPage`): hiển thị số câu trực tiếp, vô hiệu khi 0, dùng khoá đồng bộ `useRef` khi khởi tạo phiên học.
+  - Cập nhật `StudyPage`: hiển thị tên chế độ cạnh tên bộ đề, đóng gọn phiên ôn (`closeAbandonedAttempt`) khi thoát giữa chừng (giữ nguyên hành vi tiếp tục cho chế độ Luyện tập), và chuyển listener phím tắt sang `useLayoutEffect` để tránh rớt phím ngay sau khi chuyển câu.
+  - Thêm thẻ `Cần ôn hôm nay: N câu` (tổng hợp qua tất cả bộ đề) và modal `DueTodayModal` trên `LibraryPage` cho phép bấm chọn bộ đề để bắt đầu phiên ôn tập ngắt quãng ngay.
+  - Bổ sung tests cho 3 chế độ ở `DeckDetailPage.test.tsx`, thẻ & modal `Cần ôn hôm nay` ở `LibraryPage.test.tsx`, và thoát phiên ôn ở `StudyPage.test.tsx`.
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (31 files / 178 passed) · build ✅ · pure-core ✅
+- Quyết định riêng / lệch so với Spec: thêm sẵn khoá setting `'srs.newPerDay': 20` (sẽ hiển thị ở UI Cài đặt tại T9.1); khi bấm vào bộ đề trong modal "Cần ôn hôm nay", app tạo luôn phiên `'srs'` và đi tới `#/study/:attemptId`.
+- Còn tồn / cần reviewer xem: không có
+
+PHASE 7 XONG — CHỜ REVIEW

@@ -1,20 +1,30 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
   closeAbandonedAttempt,
   getUnfinishedPracticeAttempt,
   startAttempt,
 } from '../../db/repositories/attemptRepo';
+import { getReviewStatesByDeck } from '../../db/repositories/reviewRepo';
 import {
   DEFAULT_SETTINGS,
   getAllSettings,
+  getSetting,
   type AppSettings,
 } from '../../db/repositories/settingsRepo';
 import type { Attempt, ID, Question } from '../../db/types';
 import { STRINGS } from '../../lib/strings';
-import { buildExamQueue, buildPracticeQueue } from '../../study/session';
+import { useFocusRefreshTick } from '../../lib/useFocusRefresh';
+import {
+  buildExamQueue,
+  buildPracticeQueue,
+  selectBookmarked,
+  selectDueQuestions,
+  selectWrongQuestions,
+} from '../../study/session';
 import { ExamSetupDialog, type ExamConfig } from '../exam/ExamSetupDialog';
+import { createSessionSeed, launchReviewAttempt, type ReviewMode } from './reviewSession';
 import { useStudySessionStore } from './studySessionStore';
 
 export interface StudyModesPanelProps {
@@ -27,15 +37,20 @@ export interface StudyModesPanelProps {
   };
 }
 
-function createRandomSeed(): number {
-  return (Date.now() ^ Math.floor(Math.random() * 0x100000000)) >>> 0;
-}
-
 export function StudyModesPanel({ deckId, questions, counts }: StudyModesPanelProps) {
   const navigate = useNavigate();
   const setSession = useStudySessionStore((s) => s.setSession);
   const clearSession = useStudySessionStore((s) => s.clearSession);
+  const focusTick = useFocusRefreshTick();
+
   const unfinishedPractice = useLiveQuery(() => getUnfinishedPracticeAttempt(deckId), [deckId]);
+  const reviewData = useLiveQuery(async () => {
+    const [reviewStates, newPerDay] = await Promise.all([
+      getReviewStatesByDeck(deckId),
+      getSetting('srs.newPerDay'),
+    ]);
+    return { reviewStates, newPerDay, now: Date.now() };
+  }, [deckId, focusTick]);
 
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
@@ -47,10 +62,50 @@ export function StudyModesPanel({ deckId, questions, counts }: StudyModesPanelPr
   const startLockRef = useRef(false);
 
   const validCount = Math.max(0, counts.all - counts.needsReview);
-  const disabledModes = [
-    STRINGS.deckDetail.modes.wrong,
-    STRINGS.deckDetail.modes.srs,
-    STRINGS.deckDetail.modes.bookmark,
+  const reviewCounts = useMemo(() => {
+    const bookmarked = selectBookmarked(questions).length;
+    if (!reviewData) {
+      return { wrong: 0, srs: 0, bookmark: bookmarked };
+    }
+    const wrong = selectWrongQuestions(questions, reviewData.reviewStates).length;
+    const srs = selectDueQuestions(questions, reviewData.reviewStates, {
+      now: reviewData.now,
+      newPerDay: reviewData.newPerDay,
+    }).length;
+    return { wrong, srs, bookmark: bookmarked };
+  }, [questions, reviewData]);
+
+  const reviewModes: {
+    mode: ReviewMode;
+    label: string;
+    count: number;
+    enabledClass: string;
+    badgeClass: string;
+  }[] = [
+    {
+      mode: 'wrong',
+      label: STRINGS.deckDetail.modes.wrong,
+      count: reviewCounts.wrong,
+      enabledClass:
+        'border-rose-200 bg-rose-50 text-rose-900 hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-100 dark:hover:bg-rose-950/70',
+      badgeClass: 'bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-200',
+    },
+    {
+      mode: 'srs',
+      label: STRINGS.deckDetail.modes.srs,
+      count: reviewCounts.srs,
+      enabledClass:
+        'border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100 dark:hover:bg-emerald-950/70',
+      badgeClass: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200',
+    },
+    {
+      mode: 'bookmark',
+      label: STRINGS.deckDetail.modes.bookmark,
+      count: reviewCounts.bookmark,
+      enabledClass:
+        'border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100 dark:hover:bg-amber-950/70',
+      badgeClass: 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200',
+    },
   ];
 
   const startFreshPractice = async (attemptToClose?: Attempt) => {
@@ -67,7 +122,7 @@ export function StudyModesPanel({ deckId, questions, counts }: StudyModesPanelPr
       }
 
       const appSettings = await getAllSettings();
-      const seed = createRandomSeed();
+      const seed = createSessionSeed();
       const queue = buildPracticeQueue(questions, {
         shuffle: appSettings.shuffleQuestions,
         seed,
@@ -142,7 +197,7 @@ export function StudyModesPanel({ deckId, questions, counts }: StudyModesPanelPr
     setExamSubmitting(true);
     setExamError(null);
     try {
-      const seed = createRandomSeed();
+      const seed = createSessionSeed();
       const queue = buildExamQueue(questions, {
         count: config.count,
         shuffle: config.shuffleQuestions,
@@ -184,6 +239,34 @@ export function StudyModesPanel({ deckId, questions, counts }: StudyModesPanelPr
     } finally {
       startLockRef.current = false;
       setExamSubmitting(false);
+    }
+  };
+
+  const handleStartReviewMode = async (mode: ReviewMode) => {
+    if (startLockRef.current || starting || reviewCounts[mode] === 0) {
+      return;
+    }
+    startLockRef.current = true;
+    setStarting(true);
+    setStartError(null);
+    try {
+      const states = reviewData?.reviewStates ?? (await getReviewStatesByDeck(deckId));
+      const attempt = await launchReviewAttempt({
+        deckId,
+        mode,
+        questions,
+        reviewStates: states,
+      });
+      if (!attempt) {
+        setStartError(STRINGS.deckDetail.reviewStartFailed);
+        return;
+      }
+      navigate(`/study/${attempt.id}`);
+    } catch {
+      setStartError(STRINGS.deckDetail.reviewStartFailed);
+    } finally {
+      startLockRef.current = false;
+      setStarting(false);
     }
   };
 
@@ -258,19 +341,29 @@ export function StudyModesPanel({ deckId, questions, counts }: StudyModesPanelPr
           </span>
         </button>
 
-        {disabledModes.map((modeLabel) => (
-          <button
-            key={modeLabel}
-            type="button"
-            disabled
-            className="flex min-h-11 cursor-not-allowed items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-100 px-4 py-2.5 text-sm font-medium text-slate-500 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400"
-          >
-            <span>{modeLabel}</span>
-            <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs dark:bg-slate-800">
-              {STRINGS.deckDetail.comingSoon}
-            </span>
-          </button>
-        ))}
+        {reviewModes.map(({ mode, label, count, enabledClass, badgeClass }) => {
+          const isDisabled = count === 0 || starting;
+          return (
+            <button
+              key={mode}
+              type="button"
+              disabled={isDisabled}
+              onClick={() => void handleStartReviewMode(mode)}
+              className={`flex min-h-11 items-center justify-between gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-100 disabled:font-medium disabled:text-slate-500 dark:disabled:border-slate-800 dark:disabled:bg-slate-900/60 dark:disabled:text-slate-400 ${enabledClass}`}
+            >
+              <span>{label}</span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                  count === 0
+                    ? 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                    : badgeClass
+                }`}
+              >
+                {count} {STRINGS.deckDetail.practiceValidUnit}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {counts.needsReview > 0 && (
