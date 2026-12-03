@@ -28,12 +28,18 @@ const FONT_PRESETS = [0.9, 1, 1.2, 1.4] as const;
 
 interface SettingsFieldsProps {
   settings: AppSettings;
+  /** Values used to seed the numeric text inputs (fresh from DB after a restore/clear). */
+  initialSettings: AppSettings;
 }
 
-function SettingsFields({ settings }: SettingsFieldsProps) {
-  const [examCountInput, setExamCountInput] = useState(String(settings['exam.defaultCount']));
-  const [examTimeInput, setExamTimeInput] = useState(String(settings['exam.defaultTimeMin']));
-  const [srsNewInput, setSrsNewInput] = useState(String(settings['srs.newPerDay']));
+function SettingsFields({ settings, initialSettings }: SettingsFieldsProps) {
+  const [examCountInput, setExamCountInput] = useState(
+    String(initialSettings['exam.defaultCount']),
+  );
+  const [examTimeInput, setExamTimeInput] = useState(
+    String(initialSettings['exam.defaultTimeMin']),
+  );
+  const [srsNewInput, setSrsNewInput] = useState(String(initialSettings['srs.newPerDay']));
   const [examCountError, setExamCountError] = useState<string | null>(null);
   const [examTimeError, setExamTimeError] = useState<string | null>(null);
   const [srsNewError, setSrsNewError] = useState<string | null>(null);
@@ -286,16 +292,27 @@ function SettingsFields({ settings }: SettingsFieldsProps) {
 }
 
 export function SettingsPage() {
-  const [formResetKey, setFormResetKey] = useState(0);
   const settings = useLiveQuery(() => getAllSettings().catch(() => DEFAULT_SETTINGS), []);
+  // After restore/clear, re-read settings straight from the DB before remounting the form:
+  // the live query may not have re-run yet, which would seed the inputs with stale values.
+  const [formReset, setFormReset] = useState<{ key: number; initial: AppSettings } | null>(null);
+
+  const handleDataReplaced = async () => {
+    const fresh = await getAllSettings().catch(() => DEFAULT_SETTINGS);
+    setFormReset((prev) => ({ key: (prev?.key ?? 0) + 1, initial: fresh }));
+  };
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-5">
       <h2 className="text-xl font-semibold">{STRINGS.pages.settings}</h2>
       {settings && (
         <>
-          <SettingsFields key={formResetKey} settings={settings} />
-          <BackupSection onDataReplaced={() => setFormResetKey((k) => k + 1)} />
+          <SettingsFields
+            key={formReset?.key ?? 0}
+            settings={settings}
+            initialSettings={formReset?.initial ?? settings}
+          />
+          <BackupSection onDataReplaced={() => void handleDataReplaced()} />
           <FormatHelpSection />
           <section className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-5 py-4 text-sm shadow-xs dark:border-slate-800 dark:bg-slate-900">
             <span className="font-medium text-slate-700 dark:text-slate-300">

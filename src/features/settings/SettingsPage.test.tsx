@@ -166,6 +166,18 @@ describe('SettingsPage backup & clear all (T9.3)', () => {
     await screen.findByText(STRINGS.settingsPage.clearAllSuccess);
     expect(await db.decks.count()).toBe(0);
     expect(await db.questions.count()).toBe(0);
+    // R-9.1: the numeric input must show the reset default, not the stale 25
+    await waitFor(() => {
+      expect(screen.getByLabelText(STRINGS.settingsPage.examDefaultCountLabel)).toHaveValue(40);
+    });
+
+    // User edits a setting before restoring (R-9.1 reproduction)
+    fireEvent.change(screen.getByLabelText(STRINGS.settingsPage.examDefaultCountLabel), {
+      target: { value: '30' },
+    });
+    await waitFor(async () => {
+      expect((await getAllSettings())['exam.defaultCount']).toBe(30);
+    });
 
     // 3. Import backup file using 2-step Replace confirmation
     const fileInput = screen.getByLabelText(STRINGS.settingsPage.importInputLabel);
@@ -195,6 +207,10 @@ describe('SettingsPage backup & clear all (T9.3)', () => {
     expect((await db.decks.get(deckId))?.name).toBe('Địa lý');
     expect(await getQuestionsByDeck(deckId)).toHaveLength(1);
     expect((await getAllSettings())['exam.defaultCount']).toBe(25);
+    // R-9.1: after restore the form shows the restored value
+    await waitFor(() => {
+      expect(screen.getByLabelText(STRINGS.settingsPage.examDefaultCountLabel)).toHaveValue(25);
+    });
   });
 
   it('shows Vietnamese error for invalid or newer-version backup file without modifying data', async () => {
