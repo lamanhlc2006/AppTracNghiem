@@ -79,10 +79,12 @@ export interface ReviewState {
   box: 1 | 2 | 3 | 4 | 5; // Leitner
   dueAt: number;
   lastReviewedAt?: number;
+  firstReviewedAt?: number;
   timesSeen: number;
   timesCorrect: number;
   timesWrong: number;
   lastResult?: 'correct' | 'wrong';
+  correctStreak?: number;
 }
 
 export interface SourceFile {

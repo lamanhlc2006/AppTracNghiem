@@ -14,7 +14,7 @@
 | 4 — Thư viện & bộ đề | Xong — chờ review | ĐẠT (02/12/2026) |
 | 5 — Luyện tập | Xong — chờ review | ĐẠT (03/12/2026) |
 | 6 — Thi thử | Xong — chờ review | ĐẠT (03/12/2026) |
-| 7 — Chế độ ôn | Chưa bắt đầu | — |
+| 7 — Chế độ ôn | Đang làm | — |
 | 8 — Thống kê | Chưa bắt đầu | — |
 | 9 — Cài đặt & Sao lưu | Chưa bắt đầu | — |
 | 10 — Đọc PDF | Chưa bắt đầu | — |
@@ -511,3 +511,15 @@ PHASE 5 XONG — CHỜ REVIEW
 - Còn tồn / cần reviewer xem: không có
 
 PHASE 6 XONG — CHỜ REVIEW
+
+### T7.1 — Nguồn câu cho các chế độ — DONE
+- Ngày: 03/12/2026 10:24
+- File thay đổi: src/db/types.ts, src/study/srs.ts, src/study/srs.test.ts, src/study/session.ts, src/study/session.test.ts
+- Đã làm:
+  - Bổ sung hai trường không đánh index `correctStreak?: number` và `firstReviewedAt?: number` vào `ReviewState` (`src/db/types.ts`) để theo dõi chuỗi trả lời đúng liên tiếp và số câu mới bắt đầu học trong ngày.
+  - Cập nhật `nextReviewState` (`src/study/srs.ts`) tăng/đặt lại `correctStreak` và giữ nguyên `firstReviewedAt` (tương thích ngược với bản ghi cũ).
+  - Thêm các hàm thuần `isWrongQuestionState`, `selectWrongQuestions`, `selectDueQuestions(questions, reviewStates, { now, newPerDay, ... })` và `selectBookmarked` vào `src/study/session.ts` (đều loại câu `needsReview === 1` và hỗ trợ xáo trộn theo `seed`).
+  - Viết test đơn vị đầy đủ trong `src/study/srs.test.ts` (4 tests) và `src/study/session.test.ts` (14 tests).
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (31 files / 175 passed) · build ✅ · pure-core ✅
+- Quyết định riêng / lệch so với Spec: bổ sung `firstReviewedAt?: number` ngoài `correctStreak?: number` (cùng không đánh index nên không nâng version DB) để hàm thuần `selectDueQuestions` trừ chính xác số câu mới đã học trong ngày khỏi hạn mức `newPerDay`.
+- Còn tồn / cần reviewer xem: giao diện bật 3 chế độ ôn và thẻ "Cần ôn hôm nay" sẽ làm ở T7.2.

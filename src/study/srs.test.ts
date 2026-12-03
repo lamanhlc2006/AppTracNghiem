@@ -57,4 +57,42 @@ describe('srs (Leitner)', () => {
     expect(state2.box).toBe(3);
     expect(state2.dueAt).toBe(new Date(2026, 11, 6, 0, 0, 0, 0).getTime());
   });
+
+  it('tracks correctStreak (resetting on wrong) and preserves firstReviewedAt', () => {
+    const t0 = new Date(2026, 11, 2, 9, 0, 0).getTime();
+    let state = nextReviewState(undefined, CTX, false, t0);
+    expect(state.correctStreak).toBe(0);
+    expect(state.firstReviewedAt).toBe(t0);
+
+    const t1 = t0 + 60_000;
+    state = nextReviewState(state, CTX, true, t1);
+    expect(state.correctStreak).toBe(1);
+    expect(state.firstReviewedAt).toBe(t0);
+
+    const t2 = t0 + 120_000;
+    state = nextReviewState(state, CTX, true, t2);
+    expect(state.correctStreak).toBe(2);
+    expect(state.firstReviewedAt).toBe(t0);
+
+    const t3 = t0 + 180_000;
+    state = nextReviewState(state, CTX, false, t3);
+    expect(state.correctStreak).toBe(0);
+    expect(state.firstReviewedAt).toBe(t0);
+
+    // Legacy ReviewState without correctStreak/firstReviewedAt falls back cleanly
+    const legacy: ReviewState = {
+      questionId: CTX.questionId,
+      deckId: CTX.deckId,
+      box: 2,
+      dueAt: startOfLocalDay(t0, 1),
+      lastReviewedAt: t0,
+      timesSeen: 2,
+      timesCorrect: 1,
+      timesWrong: 1,
+      lastResult: 'correct',
+    };
+    const nextFromLegacy = nextReviewState(legacy, CTX, true, t2);
+    expect(nextFromLegacy.correctStreak).toBe(2);
+    expect(nextFromLegacy.firstReviewedAt).toBe(t0);
+  });
 });

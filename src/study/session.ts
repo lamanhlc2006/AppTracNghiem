@@ -1,10 +1,57 @@
-import type { ID, Question } from '../db/types';
+import type { ID, Question, ReviewState } from '../db/types';
 import { createRng, shuffle } from './shuffle';
+import { startOfLocalDay } from './srs';
+
+export const DEFAULT_NEW_QUESTIONS_PER_DAY = 20;
 
 export interface PracticeQueueOptions {
   range?: [number, number]; // 1-based inclusive [from, to]
   shuffle: boolean;
   seed: number;
+}
+
+export interface ReviewQueueOptions {
+  shuffle?: boolean;
+  seed?: number;
+}
+
+export interface DueQuestionsOptions extends ReviewQueueOptions {
+  now: number;
+  newPerDay?: number;
+}
+
+function applyOptionalShuffle(ids: ID[], opts: ReviewQueueOptions): ID[] {
+  if (!opts.shuffle) {
+    return ids;
+  }
+  return shuffle(ids, createRng(opts.seed ?? 0));
+}
+
+function toReviewStateMap(
+  reviewStates: readonly ReviewState[] | ReadonlyMap<ID, ReviewState>,
+): ReadonlyMap<ID, ReviewState> {
+  if (!Array.isArray(reviewStates)) {
+    return reviewStates as ReadonlyMap<ID, ReviewState>;
+  }
+  return new Map(reviewStates.map((s) => [s.questionId, s]));
+}
+
+/**
+ * Determine whether a question belongs in the "wrong questions" review pool:
+ * `lastResult === 'wrong'` or `timesWrong > timesCorrect`, leaving the pool once
+ * answered correctly 2 consecutive times (`correctStreak >= 2`).
+ */
+export function isWrongQuestionState(state: ReviewState | undefined): boolean {
+  if (!state) {
+    return false;
+  }
+  if (state.correctStreak !== undefined) {
+    if (state.correctStreak >= 2) {
+      return false;
+    }
+    return state.lastResult === 'wrong' || state.timesWrong > 0;
+  }
+  return state.lastResult === 'wrong' || state.timesWrong > state.timesCorrect;
 }
 
 /**
@@ -26,10 +73,7 @@ export function buildPracticeQueue(
   }
 
   const ids = sliced.filter((q) => q.needsReview !== 1).map((q) => q.id);
-  if (!opts.shuffle) {
-    return ids;
-  }
-  return shuffle(ids, createRng(opts.seed));
+  return applyOptionalShuffle(ids, opts);
 }
 
 export interface ExamQueueOptions {
@@ -60,4 +104,92 @@ export function buildExamQueue(questions: readonly Question[], opts: ExamQueueOp
   }
   const pickedSet = new Set(picked);
   return orderedIds.filter((id) => pickedSet.has(id));
+}
+
+/**
+ * Select studyable question IDs belonging to the "wrong questions" review pool.
+ */
+export function selectWrongQuestions(
+  questions: readonly Question[],
+  reviewStates: readonly ReviewState[] | ReadonlyMap<ID, ReviewState>,
+  opts: ReviewQueueOptions = {},
+): ID[] {
+  const stateByQuestionId = toReviewStateMap(reviewStates);
+  const ids = [...questions]
+    .sort((a, b) => a.order - b.order)
+    .filter((q) => q.needsReview !== 1 && isWrongQuestionState(stateByQuestionId.get(q.id)))
+    .map((q) => q.id);
+
+  return applyOptionalShuffle(ids, opts);
+}
+
+/**
+ * Select studyable question IDs due for spaced-repetition review (`dueAt <= now`)
+ * plus up to `newPerDay` unseen questions (minus new questions already introduced today).
+ */
+export function selectDueQuestions(
+  questions: readonly Question[],
+  reviewStates: readonly ReviewState[] | ReadonlyMap<ID, ReviewState>,
+  opts: DueQuestionsOptions,
+): ID[] {
+  const stateByQuestionId = toReviewStateMap(reviewStates);
+  const ordered = [...questions].sort((a, b) => a.order - b.order);
+
+  const todayStart = startOfLocalDay(opts.now, 0);
+  const tomorrowStart = startOfLocalDay(opts.now, 1);
+
+  let introducedTodayCount = 0;
+  for (const q of ordered) {
+    const state = stateByQuestionId.get(q.id);
+    if (!state) {
+      continue;
+    }
+    const firstSeenAt =
+      state.firstReviewedAt ?? (state.timesSeen === 1 ? state.lastReviewedAt : undefined);
+    if (firstSeenAt !== undefined && firstSeenAt >= todayStart && firstSeenAt < tomorrowStart) {
+      introducedTodayCount += 1;
+    }
+  }
+
+  const normalizedNewPerDay = Math.max(
+    0,
+    Math.floor(opts.newPerDay ?? DEFAULT_NEW_QUESTIONS_PER_DAY),
+  );
+  const remainingNewQuota = Math.max(0, normalizedNewPerDay - introducedTodayCount);
+
+  const dueItems: { id: ID; dueAt: number; order: number }[] = [];
+  const newIds: ID[] = [];
+
+  for (const q of ordered) {
+    if (q.needsReview === 1) {
+      continue;
+    }
+    const state = stateByQuestionId.get(q.id);
+    if (state) {
+      if (state.dueAt <= opts.now) {
+        dueItems.push({ id: q.id, dueAt: state.dueAt, order: q.order });
+      }
+    } else if (newIds.length < remainingNewQuota) {
+      newIds.push(q.id);
+    }
+  }
+
+  dueItems.sort((a, b) => a.dueAt - b.dueAt || a.order - b.order);
+  const ids = [...dueItems.map((item) => item.id), ...newIds];
+  return applyOptionalShuffle(ids, opts);
+}
+
+/**
+ * Select studyable bookmarked question IDs (`bookmarked === 1`).
+ */
+export function selectBookmarked(
+  questions: readonly Question[],
+  opts: ReviewQueueOptions = {},
+): ID[] {
+  const ids = [...questions]
+    .sort((a, b) => a.order - b.order)
+    .filter((q) => q.needsReview !== 1 && q.bookmarked === 1)
+    .map((q) => q.id);
+
+  return applyOptionalShuffle(ids, opts);
 }

@@ -359,7 +359,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
 
 ### PHASE 7 — Ôn câu sai / Ôn ngắt quãng / Câu đánh dấu
 
-- [ ] **T7.1 — Nguồn câu cho các chế độ**
+- [x] **T7.1 — Nguồn câu cho các chế độ**
   - Đọc Spec: 8.3, 8.4
   - Làm: trong `session.ts`: `selectWrongQuestions`, `selectDueQuestions(now, newPerDay)`, `selectBookmarked` (hàm thuần nhận dữ liệu đã đọc sẵn). Quy tắc "trả lời đúng 2 lần liên tiếp thì rời danh sách câu sai" (thêm trường `correctStreak` vào `ReviewState` nếu cần, ghi log). Test đầy đủ.
   - Commit: `feat(study): select questions for review modes (T7.1)`

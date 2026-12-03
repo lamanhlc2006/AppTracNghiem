@@ -34,6 +34,8 @@ export function nextReviewState(
   const prevBox = prev?.box ?? 1;
   const nextBox = (isCorrect ? Math.min(prevBox + 1, 5) : 1) as 1 | 2 | 3 | 4 | 5;
   const intervalDays = LEITNER_INTERVAL_DAYS[nextBox];
+  const prevStreak =
+    prev?.correctStreak !== undefined ? prev.correctStreak : prev?.lastResult === 'correct' ? 1 : 0;
 
   return {
     questionId: ctx.questionId,
@@ -41,9 +43,11 @@ export function nextReviewState(
     box: nextBox,
     dueAt: startOfLocalDay(now, intervalDays),
     lastReviewedAt: now,
+    firstReviewedAt: prev?.firstReviewedAt ?? prev?.lastReviewedAt ?? now,
     timesSeen: (prev?.timesSeen ?? 0) + 1,
     timesCorrect: (prev?.timesCorrect ?? 0) + (isCorrect ? 1 : 0),
     timesWrong: (prev?.timesWrong ?? 0) + (isCorrect ? 0 : 1),
     lastResult: isCorrect ? 'correct' : 'wrong',
+    correctStreak: isCorrect ? prevStreak + 1 : 0,
   };
 }
