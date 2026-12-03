@@ -387,7 +387,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
 
 ### PHASE 9 — Cài đặt & Sao lưu
 
-- [ ] **T9.1 — Trang cài đặt + trợ giúp định dạng**
+- [x] **T9.1 — Trang cài đặt + trợ giúp định dạng**
   - Đọc Spec: 5.3, 9 (`#/settings`), 7.1
   - Làm: theme (sáng/tối/theo hệ thống, áp dụng ngay), cỡ chữ (áp dụng qua CSS variable), mặc định xáo trộn & thi thử, số câu mới/ngày. Trang "Định dạng tài liệu được hỗ trợ" trình bày 6 dạng ở Spec 7.1 kèm ví dụ. Hiển thị phiên bản app (đọc từ `package.json` qua `import.meta.env` / define trong Vite).
   - Commit: `feat(settings): add settings and format help (T9.1)`

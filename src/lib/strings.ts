@@ -294,4 +294,67 @@ export const STRINGS = {
     editQuestionLink: 'Sửa',
     scoreUnit: 'điểm',
   },
+  settingsPage: {
+    appearanceTitle: 'Giao diện & Hiển thị',
+    themeLabel: 'Chủ đề màu',
+    themeLight: 'Sáng',
+    themeDark: 'Tối',
+    themeSystem: 'Theo hệ thống',
+    fontScaleLabel: 'Cỡ chữ',
+    fontScaleReset: 'Mặc định (100%)',
+    studyDefaultsTitle: 'Mặc định học & thi thử',
+    shuffleQuestionsLabel: 'Xáo trộn câu hỏi',
+    shuffleOptionsLabel: 'Xáo trộn đáp án',
+    keepSourceFileLabel: 'Lưu file gốc khi nhập bộ đề',
+    examDefaultCountLabel: 'Số câu mặc định khi thi thử',
+    examDefaultTimeLabel: 'Thời gian thi mặc định (phút)',
+    examDefaultTimeHint: 'Nhập 0 nếu không giới hạn thời gian.',
+    srsNewPerDayLabel: 'Số câu mới tối đa mỗi ngày (mỗi bộ đề)',
+    srsNewPerDayHint: 'Áp dụng riêng cho từng bộ đề trong chế độ Ôn tập ngắt quãng.',
+    invalidPositiveIntError: 'Vui lòng nhập số nguyên lớn hơn hoặc bằng 1.',
+    invalidNonNegativeIntError: 'Vui lòng nhập số nguyên lớn hơn hoặc bằng 0.',
+    appInfoTitle: 'Thông tin ứng dụng',
+    versionLabel: 'Phiên bản',
+    formatHelpTitle: 'Định dạng tài liệu được hỗ trợ',
+    formatHelpIntro: 'Ứng dụng nhận diện các file Word (.docx) theo 6 dạng phổ biến bên dưới:',
+    formatExamples: [
+      {
+        title: 'Dạng 1 — Dòng "Đáp án" sau mỗi câu',
+        description:
+          'Ghi rõ chữ cái đáp án đúng sau danh sách phương án; có thể kèm dòng giải thích.',
+        example:
+          'Câu 1: Thủ đô của Việt Nam là?\nA. Hà Nội\nB. Huế\nC. Đà Nẵng\nD. TP.HCM\nĐáp án: A\nGiải thích: Hà Nội là thủ đô từ năm 1976.',
+      },
+      {
+        title: 'Dạng 2 — Đánh dấu bằng định dạng hoặc dấu *',
+        description:
+          'Đáp án đúng được in đậm, gạch chân, tô màu chữ (vd màu đỏ), tô sáng (highlight) hoặc gắn dấu * trước/sau phương án.',
+        example: 'Câu 2. 2 + 2 = ?\nA. 3\n*B. 4\nC. 5\nD. 6',
+      },
+      {
+        title: 'Dạng 3 — Đáp án nằm cùng một dòng',
+        description:
+          'Các phương án A, B, C, D đặt trên cùng 1 dòng (cách nhau bởi khoảng trắng hoặc tab).',
+        example: 'Câu 3: Màu của lá cây?   A. Đỏ   B. Xanh   C. Vàng   D. Tím',
+      },
+      {
+        title: 'Dạng 4 — Bảng đáp án ở cuối tài liệu',
+        description:
+          'Đặt mục ĐÁP ÁN ở cuối file dạng chữ (1.A 2.C...) hoặc bảng Word (hàng số + hàng chữ, hoặc từng ô 1A).',
+        example: 'ĐÁP ÁN\n1.A  2.C  3.B  4.D  5-A  6 B',
+      },
+      {
+        title: 'Dạng 5 — Nhiều đáp án đúng',
+        description:
+          'Ghi nhiều chữ cái ở dòng đáp án (vd Đáp án: A, C) hoặc đánh dấu định dạng / dấu * cho nhiều phương án.',
+        example: 'Câu 5: Những số nào là số nguyên tố?\nA. 2\nB. 4\nC. 5\nD. 9\nĐáp án: A, C',
+      },
+      {
+        title: 'Dạng 6 — Câu đánh số không có chữ "Câu"',
+        description:
+          'Bắt đầu bằng số thứ tự (1. ... hoặc 1) ...). Tự động nhận diện hoặc bật tuỳ chọn trong màn Xem trước.',
+        example: '1. Nước sôi ở bao nhiêu độ C?\nA. 90\nB. 100\nC. 80\nD. 120\nĐáp án: B',
+      },
+    ],
+  },
 } as const;

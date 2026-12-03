@@ -16,7 +16,7 @@
 | 6 — Thi thử | Xong — chờ review | ĐẠT (03/12/2026) |
 | 7 — Chế độ ôn | Xong — chờ review | ĐẠT (03/12/2026) |
 | 8 — Thống kê | Xong — chờ review | ĐẠT (03/12/2026) |
-| 9 — Cài đặt & Sao lưu | Chưa bắt đầu | — |
+| 9 — Cài đặt & Sao lưu | Đang làm | — |
 | 10 — Đọc PDF | Chưa bắt đầu | — |
 | 11 — Android | Chưa bắt đầu | — |
 | 12 — Hoàn thiện desktop | Chưa bắt đầu | — |
@@ -564,3 +564,15 @@ PHASE 7 XONG — CHỜ REVIEW
 - Còn tồn / cần reviewer xem: không có
 
 PHASE 8 XONG — CHỜ REVIEW
+
+### T9.1 — Trang cài đặt + trợ giúp định dạng — DONE
+- Ngày: 03/12/2026 12:28
+- File thay đổi: vite.config.ts, src/vite-env.d.ts, src/lib/theme.ts, src/lib/theme.test.ts, src/App.tsx, src/lib/strings.ts, src/features/settings/FormatHelpSection.tsx, src/features/settings/SettingsPage.tsx, src/features/settings/SettingsPage.test.tsx
+- Đã làm:
+  - Đọc `version` từ `package.json` qua `define` (`__APP_VERSION__`) trong `vite.config.ts` kèm khai báo `src/vite-env.d.ts`.
+  - Tạo `src/lib/theme.ts` (`applyTheme`, `applyFontScale`, `clampFontScale`, `APP_VERSION`) và đồng bộ khi khởi động + theo thay đổi `prefers-color-scheme` trong `src/App.tsx`.
+  - Xây dựng `SettingsPage` (`#/settings`): chọn chủ đề sáng/tối/theo hệ thống (áp dụng ngay), thanh trượt & preset cỡ chữ (`--font-scale` trong `0.9..1.4`), mặc định xáo câu/đáp án, lưu file gốc, mặc định thi thử (`exam.defaultCount`, `exam.defaultTimeMin`), hạn mức `srs.newPerDay` (ghi rõ áp dụng cho mỗi bộ đề), hiển thị phiên bản app.
+  - Tạo `FormatHelpSection` trình bày đầy đủ 6 dạng tài liệu Spec 7.1 kèm ví dụ ngay trong `#/settings`, viết tests trong `src/lib/theme.test.ts` và `src/features/settings/SettingsPage.test.tsx`.
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (35 files / 197 passed) · build ✅ · pure-core ✅
+- Quyết định riêng / lệch so với Spec: đặt mục "Định dạng tài liệu được hỗ trợ" trực tiếp trên `#/settings` để khớp liên kết sẵn có từ trang Thư viện và thông báo lỗi `NO_QUESTIONS`.
+- Còn tồn / cần reviewer xem: logic và giao diện sao lưu/khôi phục + `storage.persist()` + xoá toàn bộ dữ liệu sẽ làm ở T9.2–T9.3.
