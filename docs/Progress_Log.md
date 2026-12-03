@@ -18,7 +18,7 @@
 | 8 — Thống kê | Xong — chờ review | ĐẠT (03/12/2026) |
 | 9 — Cài đặt & Sao lưu | Xong — chờ review | ĐẠT (03/12/2026) |
 | 10 — Đọc PDF | Xong — chờ review | ĐẠT (03/12/2026) |
-| 11 — Android | Chưa bắt đầu | — |
+| 11 — Android | Xong (APK chờ JDK 21) | ĐẠT phần code (03/12/2026) |
 | 12 — Hoàn thiện desktop | Chưa bắt đầu | — |
 
 (Agent cập nhật cột "Trạng thái": `Đang làm` / `Xong — chờ review`. Cột "Review" do người review cập nhật.)
@@ -630,3 +630,61 @@ PHASE 9 XONG — CHỜ REVIEW
 - Còn tồn / cần reviewer xem: không có
 
 PHASE 10 XONG — CHỜ REVIEW
+
+### T11.1 — Thêm Capacitor + project Android — PARTIAL
+- Ngày: 03/12/2026 14:01
+- File thay đổi: package.json, package-lock.json, tsconfig.node.json, capacitor.config.ts, android/
+- Đã làm:
+  - Cài `@capacitor/core` (`^8.6.3`), `@capacitor/android` (`^8.6.3`), `@capacitor/app` (`^8.1.2`), `@capacitor/filesystem` (`^8.1.6`), `@capacitor/share` (`^8.0.3`) và devDependency `@capacitor/cli` (`^8.6.3`).
+  - Tạo `capacitor.config.ts` theo Spec 11.2 (`appId: 'com.lamanh.tracnghiem'`, `appName: 'Ôn Trắc Nghiệm'`, `webDir: 'dist'`, `android: { allowMixedContent: false }`) và bổ sung `"capacitor.config.ts"` vào `tsconfig.node.json`.
+  - Chạy `npm run build`, `npx cap add android`, `npx cap sync android`: tạo thư mục `android/` (`com.lamanh.tracnghiem`), đồng bộ web assets và nhận đủ 3 plugin (`@capacitor/app`, `@capacitor/filesystem`, `@capacitor/share`).
+  - Kiểm tra `AndroidManifest.xml`: không xin quyền thừa ngoài `INTERNET` mặc định của Capacitor.
+  - Thử chạy `.\gradlew.bat assembleDebug` (với `ANDROID_HOME` trỏ tới `C:\Users\laman\AppData\Local\Android\Sdk`): đã cài tự động Android SDK Build-Tools 35 và Platform 36, nhưng Gradle dừng ở bước compile Java do máy thiếu JDK 21 (chỉ có JDK 11/17/22 và JBR 25, trong khi `@capacitor/filesystem` yêu cầu Java toolchain 21).
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (38 files / 223 passed) · build ✅ · cap sync ✅ · gradle apk ⚠️ PARTIAL (thiếu JDK 21 trên máy)
+- Quyết định riêng / lệch so với Spec:
+  - Dùng đồng bộ bộ Capacitor v8 (`8.x`) thay vì bản `9.0.0` vừa phát hành vì `@capacitor/cli@9.0.0` yêu cầu Node `>= 24.0.0` trong khi môi trường dùng Node `v22.23.3`.
+  - Theo ghi chú Phase 11 trong `Tasks_AppTracNghiem_v1.0.md`, ghi `PARTIAL` ở bước sinh `app-debug.apk` để người dùng có JDK 21 (và `ANDROID_HOME` trỏ đúng `AppData\Local\Android\Sdk`) chạy `npm run android:apk` theo Spec 11.2.
+- Còn tồn / cần reviewer xem: chạy `npm run android:apk` trên máy có JDK 21 để kiểm tra file `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+### T11.2 — Platform layer: lưu & chia sẻ file — DONE
+- Ngày: 03/12/2026 14:04
+- File thay đổi: src/lib/platform/index.ts, src/lib/platform/index.test.ts, src/features/deck/DeckDetailPage.tsx, src/features/settings/BackupSection.tsx, src/features/deck/DeckDetailPage.test.tsx, src/features/settings/SettingsPage.test.tsx, src/features/import/ImportPage.test.tsx, src/lib/platform/saveFile.ts (đã xoá), src/lib/platform/saveFile.test.ts (đã xoá)
+- Đã làm:
+  - Tạo `src/lib/platform/index.ts` tập trung lớp nền tảng (`isNative()`, `saveFile(fileName, content, mime)`, `formatBackupFileName()`, `formatDeckExportFileName()`): trên Web tải qua `Blob` + `<a download>`, trên Android (`isNative()`) ghi vào `Directory.Cache` qua `@capacitor/filesystem` (UTF-8 cho JSON/chuỗi hoặc base64 cho `Blob`) rồi mở Share sheet qua `Share.share({ files: [uri] })` của `@capacitor/share`.
+  - Thay mọi chỗ xuất file (`DeckDetailPage.tsx`, `BackupSection.tsx`) và test tương ứng sang `src/lib/platform`; xoá file tạm `saveFile.ts`/`saveFile.test.ts`; xác nhận không component nào import `@capacitor/*` trực tiếp.
+  - Viết 5 unit tests trong `src/lib/platform/index.test.ts` phủ `isNative()`, định dạng tên file, nhánh Web download và nhánh Android `Filesystem.writeFile` + `Share.share` (cả `string` lẫn `Blob`); nâng timeout `waitFor` PDF trong `ImportPage.test.tsx` để chạy ổn định khi test song song.
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (38 files / 226 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: gộp trực tiếp `saveFile` vào `src/lib/platform/index.ts` thay vì giữ wrapper `saveFile.ts` riêng để tránh trùng lặp API; dùng dynamic import `@capacitor/filesystem` và `@capacitor/share` chỉ khi `isNative()` là true.
+- Còn tồn / cần reviewer xem: chia sẻ thực tế qua Android Share sheet cần kiểm chứng trên APK build bằng JDK 21.
+
+### T11.3 — Nút Back, safe-area, nhắc sao lưu — DONE
+- Ngày: 03/12/2026 14:10
+- File thay đổi: src/lib/platform/backButton.ts, src/lib/platform/index.ts, src/lib/platform/index.test.ts, src/lib/strings.ts, src/index.css, src/components/ConfirmDialog.tsx, src/components/AppLayout.tsx, src/components/AppLayout.test.tsx, src/features/library/DueTodayModal.tsx, src/features/library/LibraryPage.tsx, src/features/exam/ExamSetupDialog.tsx, src/features/exam/ExamSessionView.tsx, src/features/practice/StudyPage.tsx, src/features/settings/BackupSection.tsx
+- Đã làm:
+  - Tạo `src/lib/platform/backButton.ts` (`registerBackHandler`, `runRegisteredBackHandlers`, `useBackHandler` theo cơ chế LIFO) và bổ sung `isAndroid()`, `listenBackButton()`, `exitApp()`, `shouldShowBackupReminder()` vào `src/lib/platform/index.ts`.
+  - Xử lý nút Back Android tại `AppLayout` đúng thứ tự ưu tiên: đóng modal đang mở (`ConfirmDialog`, `DueTodayModal`, `ExamSetupDialog`, modal nhập/xoá của `BackupSection`) → đang thi/học (`ExamSessionView` và `StudyPage`) hỏi xác nhận thoát → lùi route (`navigate(-1)` hoặc về `/` khi hết lịch sử) → ở trang chủ `/` mở `ConfirmDialog` hỏi thoát (`App.exitApp()`).
+  - Rà soát & bổ sung safe-area (`env(safe-area-inset-*, 0px)`): thêm `.safe-area-main` tránh nav dưới che nội dung trên mobile và `.safe-area-modal` kèm `max-h-full overflow-y-auto` cho mọi dialog khi xoay ngang / có thanh cử chỉ.
+  - Thêm banner nhắc sao lưu trên `LibraryPage` chỉ hiển thị trên Android (`isAndroid()`) khi đã có bộ đề và quá 7 ngày kể từ lần sao lưu cuối (hoặc từ lúc tạo bộ đề đầu tiên nếu chưa từng sao lưu), kèm nút dẫn tới Cài đặt và nút "Để sau".
+  - Bổ sung unit tests trong `src/lib/platform/index.test.ts` (LIFO, `isAndroid`, `listenBackButton`, `exitApp`, `shouldShowBackupReminder`) và integration tests trong `src/components/AppLayout.test.tsx` (đủ luồng modal → exam confirm → sub-route → home exit confirm và banner 7 ngày).
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (39 files / 232 passed) · build ✅
+- Quyết định riêng / lệch so với Spec: tách stack `useBackHandler` ra `backButton.ts` dùng chung ở tất cả modal/phiên học/thi để giữ đúng thứ tự LIFO khi nhiều modal xếp chồng mà không phải prop-drill từ root.
+- Còn tồn / cần reviewer xem: hành vi phím Back cứng, safe-area và banner trên thiết bị Android thật cần kiểm tra khi build APK bằng JDK 21.
+
+### T11.4 — Icon, splash, phiên bản — PARTIAL
+- Ngày: 03/12/2026 14:13
+- File thay đổi: assets/icon.png, assets/icon-foreground.png, assets/icon-background.png, assets/splash.png, assets/splash-dark.png, android/app/src/main/res/ (mipmap-* và drawable-*), android/app/build.gradle, README.md
+- Đã làm:
+  - Tạo bộ nguồn icon/splash tại `assets/` (`icon.png` 1024×1024 nền `#2563EB` kèm chữ "TN", `icon-foreground.png`, `icon-background.png`, `splash.png` và `splash-dark.png` 2732×2732) và chạy `npx @capacitor/assets generate --android` tạo đủ adaptive icons, round icons và splash screen light/dark vào `android/app/src/main/res/`.
+  - Cập nhật `android/app/build.gradle` để `versionName` tự đọc `version` từ `package.json` (`0.0.0`), đặt `versionCode 1` (tăng dần khi phát hành), và bổ sung `signingConfigs.release` đọc an toàn từ `android/keystore.properties` khi file tồn tại (không tạo/commit file bí mật).
+  - Bổ sung hướng dẫn chi tiết build APK Debug và Release (tạo keystore, `keystore.properties`, cảnh báo không commit bí mật) vào `README.md`.
+  - Chạy lại `.\gradlew.bat :app:properties --no-daemon` kiểm chứng cú pháp `build.gradle` và `npx cap sync android` đồng bộ tài nguyên lên Android.
+- Kết quả checklist Android (Spec 15):
+  - `Chọn được .docx/.pdf từ bộ nhớ máy, Drive, Zalo`: ✅ code/unit test (`<input accept=".docx,.pdf,..." />` + nhận diện file picker không có đuôi bằng magic bytes trong `importFile.test.ts`), ⚠️ máy thật chờ build APK trên môi trường có JDK 21.
+  - `Nút Back hoạt động đúng; không bị che bởi tai thỏ/thanh điều hướng`: ✅ unit & integration test (`AppLayout.test.tsx`, LIFO modal → xác nhận thoát thi/học → lùi route → xác nhận thoát app + safe-area CSS), ⚠️ máy thật chờ APK.
+  - `Backup chia sẻ ra file được`: ✅ unit test (`src/lib/platform/index.test.ts`, `Directory.Cache` + `Share.share`), ⚠️ máy thật chờ APK.
+  - `Không xin quyền thừa`: ✅ kiểm tra `AndroidManifest.xml` (chỉ có `INTERNET` mặc định Capacitor) & quét `src/` không có `fetch`/XHR/CDN.
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (39 files / 232 passed) · build ✅ · cap sync ✅ · gradle config ✅ · pure-core ✅ · apk build ⚠️ PARTIAL (chờ JDK 21)
+- Quyết định riêng / lệch so với Spec: giữ thay đổi toàn Phase 11 trong working directory chưa commit theo quy tắc Phase 10+ của `AGENTS.md`.
+- Còn tồn / cần reviewer xem: cài JDK 21, chạy `npm run android:apk` sinh `app-debug.apk` và cài thử checklist Spec 15 mục Android trên thiết bị thật.
+
+PHASE 11 XONG — CHỜ REVIEW

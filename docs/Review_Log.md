@@ -267,3 +267,33 @@ Theo yêu cầu người dùng: **agent chỉ code, không commit/push. Reviewer
 - Trang PDF xoay 90° hoặc chia nhiều cột chưa được xử lý (ngoài phạm vi MVP). Khi gặp tài liệu thật như vậy thì ghi vào backlog.
 
 **→ Được phép bắt đầu Phase 11 (T11.1).** Nhắc lại quy trình: agent **không commit**.
+
+## Review Phase 11 — 03/12/2026
+- Kết quả: **ĐẠT phần code** (reviewer đã sửa 3 lỗi bên dưới). **Chưa kiểm chứng APK trên máy thật** vì máy chưa có JDK 21 (xem mục "Còn tồn").
+- Đã kiểm tra:
+  - **Quy trình**: agent không commit, để nguyên thay đổi ✅.
+  - lint ✅ · typecheck ✅ · test ✅ (232/232 khi nhận, 236/236 sau khi sửa) · build ✅.
+  - Capacitor 8 (không dùng 9 vì `@capacitor/cli@9` cần Node 24, máy đang dùng Node 22) — lý do đã ghi trong log ✅. `capacitor.config.ts` đúng Spec 11.2 ✅.
+  - `android/`: `build/`, `local.properties`, `app/src/main/assets/public`, `capacitor-cordova-android-plugins` đã nằm trong `.gitignore`. Không có keystore hay `keystore.properties` ✅. `signingConfigs.release` chỉ đọc `keystore.properties` khi file tồn tại ✅. `versionName` đọc từ `package.json` ✅.
+  - Manifest chỉ có quyền `INTERNET` mặc định của Capacitor (Spec cho phép), không có quyền đọc bộ nhớ ✅.
+  - Platform layer: không component nào import `@capacitor/*` trực tiếp ✅. Web dùng `<a download>`, Android dùng `Filesystem.writeFile(Directory.Cache)` rồi `Share.share` ✅. Plugin được nạp động, chỉ khi chạy native ✅.
+  - Nút Back: stack LIFO `useBackHandler` dùng chung cho mọi modal và phiên học/thi; ở trang chủ thì hỏi thoát app ✅.
+  - Safe-area: Capacitor 8 tự xử lý — WebView ≥ 140 cùng `viewport-fit=cover` thì truyền inset cho `env()`, WebView cũ thì Capacitor tự đệm WebView. Cách dùng `env(safe-area-inset-*, 0px)` là đúng ✅.
+  - Banner nhắc sao lưu chỉ hiện trên Android ✅. Chạy app web: xuất backup vẫn tải file, không hiện banner, không lỗi console ✅.
+  - Thử `gradlew assembleDebug` với JDK 22: dừng vì `@capacitor/filesystem` yêu cầu Java toolchain 21 (giống log của agent).
+
+### Cần sửa (reviewer đã sửa)
+- [x] R-11.1 — **Nút Back đưa người dùng quay lại phiên học vừa thoát.** Thoát luyện tập/thi dùng `navigate('/deck/..')` kiểu push, nên lịch sử thành `deck → study → deck`. Trên Android, bấm Back ở trang bộ đề sẽ quay lại `/study/..`: phiên luyện tập mở lại (bấm Back tiếp lại hỏi thoát, bị kẹt vòng lặp); bài thi đã huỷ thì mở trang lỗi. → Dùng `{ replace: true }` khi thoát (`StudyPage`, `ExamSessionView`). Test hồi quy: `StudyPage.test.tsx` "R-11.1" (Back từ bộ đề về thư viện, không vào lại phiên).
+- [x] R-11.2 — **Bấm Back trong lúc đang nộp bài thi sẽ rời trang.** Handler Back của bài thi bị tắt khi `submitting`, nên sự kiện rơi xuống `AppLayout` và chạy `navigate(-1)` giữa lúc đang lưu. → Handler vẫn bật và nuốt sự kiện khi đang nộp.
+- [x] R-11.3 — **Đóng bảng Share báo "xuất thất bại".** `@capacitor/share` reject `"Share canceled"` khi người dùng đóng bảng chia sẻ, nên app hiện lỗi đỏ. → `saveFile` trả về `'saved' | 'cancelled'`. Khi huỷ thì không báo lỗi và **không** cập nhật "lần sao lưu cuối" (tránh banner nhắc sao lưu bị tắt sai). Test: `platform/index.test.ts` (cancelled / lỗi khác vẫn throw), `SettingsPage.test.tsx` "R-11.3".
+
+### Còn tồn — người dùng cần làm
+- Cài **JDK 21** (ví dụ Microsoft Build of OpenJDK 21 hoặc Temurin 21), đặt `JAVA_HOME` về JDK 21, rồi chạy `npm run android:apk`.
+- Cài `app-debug.apk` lên máy thật và chạy checklist Android ở Spec 15: chọn .docx/.pdf từ bộ nhớ/Drive/Zalo; nút Back (modal → phiên học/thi → lùi trang → hỏi thoát); tai thỏ/thanh điều hướng không che nội dung; backup chia sẻ ra file; icon đúng.
+- Phase 11 chỉ coi là xong hẳn khi checklist này qua. Nếu có lỗi trên máy thật, ghi vào đây dạng R-11.n.
+
+### Nên cải thiện (không bắt buộc)
+- Banner nhắc sao lưu bấm "Để sau" chỉ ẩn tới khi rời trang Thư viện. Có thể lưu thời điểm bấm để ẩn 1 ngày.
+- Commit: T11.1 và T11.4 cùng sửa `android/` (icon ghi đè `res/`, `build.gradle`), T11.2 và T11.3 cùng sửa `platform/index.ts` và `BackupSection.tsx`, nên gộp thành 2 commit, mỗi commit mang 2 mã task.
+
+**→ Được phép bắt đầu Phase 12 (T12.1)** song song với việc người dùng kiểm thử APK. Nhắc lại: agent **không commit**.

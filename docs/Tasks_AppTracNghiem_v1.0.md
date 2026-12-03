@@ -427,23 +427,23 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
 
 > Các bước cần Android Studio/JDK 21. Nếu máy agent không có → làm phần code, ghi `PARTIAL` và để người dùng tự chạy lệnh build theo Spec 11.2.
 
-- [ ] **T11.1 — Thêm Capacitor + project Android**
+- [x] **T11.1 — Thêm Capacitor + project Android**
   - Đọc Spec: 11.2
   - Làm: cài `@capacitor/core`, `@capacitor/cli`, `@capacitor/android`, `@capacitor/app`, `@capacitor/filesystem`, `@capacitor/share`. `capacitor.config.ts` theo Spec. `npx cap add android`, `npm run android:sync`. Commit thư mục `android/` (trừ phần đã ignore).
   - Xong khi: `npm run android:apk` sinh `app-debug.apk` (hoặc ghi PARTIAL).
   - Commit: `build(android): add capacitor android project (T11.1)`
 
-- [ ] **T11.2 — Platform layer: lưu & chia sẻ file**
+- [x] **T11.2 — Platform layer: lưu & chia sẻ file**
   - Đọc Spec: 2.2 ý 3, 10
   - Làm: `src/lib/platform/index.ts`: `isNative()`, `saveFile(name, content, mime)` → web: Blob download; Android: `Filesystem.writeFile` vào `Directory.Cache` rồi `Share.share({ files: [uri] })`. Thay mọi chỗ xuất file bằng hàm này. Không component nào import `@capacitor/*` trực tiếp.
   - Commit: `feat(android): add platform file save and share (T11.2)`
 
-- [ ] **T11.3 — Nút Back, safe-area, nhắc sao lưu**
+- [x] **T11.3 — Nút Back, safe-area, nhắc sao lưu**
   - Đọc Spec: 9 (yêu cầu UI), 11.2 cuối
   - Làm: `onBackButton` theo thứ tự: đóng modal → lùi route → ở trang chủ hỏi thoát (`App.exitApp()`); đang thi → hỏi xác nhận. Kiểm tra safe-area. Banner nhắc sao lưu nếu > 7 ngày chưa backup (chỉ trên Android).
   - Commit: `feat(android): handle back button and safe area (T11.3)`
 
-- [ ] **T11.4 — Icon, splash, phiên bản**
+- [x] **T11.4 — Icon, splash, phiên bản**
   - Làm: `assets/icon.png` 1024×1024 (tự thiết kế đơn giản: chữ "TN" trên nền màu), `npx @capacitor/assets generate --android`. Đặt `versionName` = version `package.json`, `versionCode` tăng dần. Bổ sung hướng dẫn build APK debug + release vào README (keystore **không** commit).
   - Xong khi: APK cài lên máy thật có icon đúng; chạy checklist Android ở Spec 15 và ghi kết quả từng mục vào log.
   - Commit: `build(android): add icons, splash and versioning (T11.4)`
