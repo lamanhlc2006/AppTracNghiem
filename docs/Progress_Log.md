@@ -14,7 +14,7 @@
 | 4 — Thư viện & bộ đề | Xong — chờ review | ĐẠT (02/12/2026) |
 | 5 — Luyện tập | Xong — chờ review | ĐẠT (03/12/2026) |
 | 6 — Thi thử | Xong — chờ review | ĐẠT (03/12/2026) |
-| 7 — Chế độ ôn | Xong — chờ review | — |
+| 7 — Chế độ ôn | Xong — chờ review | ĐẠT (03/12/2026) |
 | 8 — Thống kê | Chưa bắt đầu | — |
 | 9 — Cài đặt & Sao lưu | Chưa bắt đầu | — |
 | 10 — Đọc PDF | Chưa bắt đầu | — |

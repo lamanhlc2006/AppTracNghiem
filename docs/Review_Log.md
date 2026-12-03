@@ -183,3 +183,27 @@ Test hồi quy: `session.test.ts` (R-6.2), `ExamSessionView.test.tsx` (khôi ph�
 - Phase 11 (Android): mở lại app sau khi bị hệ điều hành tắt thì về trang chủ. Bài thi dở vẫn nằm trong DB nhưng chưa có lối vào. Khi làm nút Back/khôi phục, cân nhắc thêm "Tiếp tục bài thi" ở trang bộ đề (giống Luyện tập).
 
 **→ Được phép bắt đầu Phase 7 (T7.1).**
+
+## Review Phase 7 — 03/12/2026
+- Kết quả: **ĐẠT** (reviewer đã sửa 2 điểm nhỏ bên dưới)
+- Đã kiểm tra:
+  - 2 commit T7.1–T7.2: đúng 1 task/commit, có mã task, không nhắc tới AI. Nhật ký đã theo đúng mẫu 👍.
+  - `npm ci` → lint ✅ · typecheck ✅ · test ✅ (178/178) · build ✅.
+  - `selectWrongQuestions`: điều kiện Spec 8.3, rời danh sách sau 2 lần đúng liên tiếp (`correctStreak`), sai lại thì quay về; bản ghi cũ không có `correctStreak` vẫn tính đúng ✅.
+  - `selectDueQuestions`: câu đến hạn (`dueAt ≤ now`, sớm nhất trước) cộng câu mới, trừ số câu mới đã học hôm nay qua `firstReviewedAt` ✅. `selectBookmarked` ✅. Đều loại `needsReview`, là hàm thuần ✅.
+  - Trang deck: 3 nút hiện số câu, tắt khi bằng 0, số tự cập nhật (liveQuery + khi quay lại tab) ✅. Thoát giữa chừng ở chế độ ôn: có câu đã trả lời thì đóng attempt, chưa có thì xoá ✅.
+  - Trang chủ: thẻ "Cần ôn hôm nay" cộng theo từng deck, bấm vào chọn deck rồi vào ôn ngắt quãng ✅.
+  - **Chạy app thật**: nhập d1-basic, thẻ hiện 4 câu, ôn ngắt quãng, trả lời sai 1 câu rồi thoát. Kết quả "Ôn câu sai 1 câu", "Ôn ngắt quãng 4 câu" (1 câu đến hạn + 3 câu mới) ✅.
+
+### Cần sửa (reviewer đã sửa ở bbeb9ed)
+- [x] R-7.1 — Bản ghi `ReviewState` cũ (trước Phase 7, chưa có `firstReviewedAt`) đã gặp nhiều lần: khi ôn lại, `firstReviewedAt` lấy theo `lastReviewedAt`. Nếu lần ôn gần nhất là hôm nay thì câu cũ bị tính là "câu mới hôm nay" và ăn mất hạn mức `srs.newPerDay`. → Câu cũ đã gặp > 1 lần thì đặt `firstReviewedAt = 0` (không rõ ngày, chắc chắn đã lâu). Câu gặp 1 lần thì giữ `lastReviewedAt` như cũ — đã sửa ở bbeb9ed
+- [x] R-7.2 — Hộp thoại thoát ở chế độ Ôn câu sai / Ôn ngắt quãng / Câu đánh dấu vẫn ghi "Thoát phiên luyện tập?". → Đổi thành "Thoát phiên học?" — đã sửa ở bbeb9ed
+
+Test hồi quy trong `srs.test.ts`. Tổng test: 179/179.
+
+### Ghi chú cho các phase sau
+- Hạn mức câu mới (`srs.newPerDay`) tính **riêng từng deck**, và câu mới học ở bất kỳ chế độ nào (kể cả Luyện tập) đều trừ vào hạn mức. Phase 9 làm ô cài đặt `srs.newPerDay` thì ghi rõ "mỗi bộ đề".
+- Chuỗi đúng liên tiếp tính cả câu trả lời ở Luyện tập/Thi thử, không chỉ trong chế độ Ôn câu sai.
+- Attempt của các chế độ ôn bị bỏ dở do tắt app vẫn ở trạng thái chưa xong. Phase 8 chỉ thống kê attempt có `finishedAt`.
+
+**→ Được phép bắt đầu Phase 8 (T8.1).**
