@@ -13,6 +13,7 @@ import { formatDate } from '../../lib/date';
 import { stripDiacritics } from '../../lib/format';
 import { STRINGS } from '../../lib/strings';
 import { StudyModesPanel } from '../practice/StudyModesPanel';
+import { DeckStatsSection } from './DeckStatsSection';
 import { QuestionForm, type QuestionFormSubmitData } from './QuestionForm';
 
 type QuestionFilter = 'all' | 'bookmarked' | 'needsReview';
@@ -247,6 +248,8 @@ export function DeckDetailPage() {
       </section>
 
       <StudyModesPanel deckId={deck.id} questions={data.questions} counts={counts} />
+
+      <DeckStatsSection deckId={deck.id} questions={data.questions} />
 
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">

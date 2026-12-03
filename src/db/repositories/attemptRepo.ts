@@ -284,3 +284,23 @@ export async function getAttempt(id: ID): Promise<Attempt | undefined> {
 export async function getAttemptAnswers(attemptId: ID): Promise<AttemptAnswer[]> {
   return db.attemptAnswers.where('attemptId').equals(attemptId).sortBy('answeredAt');
 }
+
+/** List all attempts belonging to a given deck. */
+export async function listAttemptsByDeck(deckId: ID): Promise<Attempt[]> {
+  return db.attempts.where('deckId').equals(deckId).toArray();
+}
+
+/** List all attempts across all decks. */
+export async function listAllAttempts(): Promise<Attempt[]> {
+  return db.attempts.toArray();
+}
+
+/** List all recorded answers belonging to a given deck. */
+export async function listAnswersByDeck(deckId: ID): Promise<AttemptAnswer[]> {
+  return db.attemptAnswers.where('deckId').equals(deckId).toArray();
+}
+
+/** List all recorded answers across all decks. */
+export async function listAllAttemptAnswers(): Promise<AttemptAnswer[]> {
+  return db.attemptAnswers.toArray();
+}

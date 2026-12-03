@@ -8,6 +8,7 @@ import { db } from '../../db/db';
 import { createDeckFromParsed } from '../../db/repositories/deckRepo';
 import { getQuestionsByDeck, toggleQuestionBookmark } from '../../db/repositories/questionRepo';
 import type { ParsedQuestion } from '../../import/types';
+import { newId } from '../../lib/id';
 import { STRINGS } from '../../lib/strings';
 import { startOfLocalDay } from '../../study/srs';
 import { DeckDetailPage } from './DeckDetailPage';
@@ -458,5 +459,131 @@ describe('DeckDetailPage', () => {
     expect(wrongAttempt?.queue).toEqual([q1.id]);
     expect(new Set(srsAttempt?.queue)).toEqual(new Set([q1.id, q3.id]));
     expect(bookmarkAttempt?.queue).toEqual([q3.id]);
+  });
+
+  it('displays deck stats: mastery, accuracy, box distribution, finished exam history, and top wrong (T8.2)', async () => {
+    const sample: ParsedQuestion[] = [1, 2, 3, 4].map((n) => ({
+      sourceNumber: n,
+      text: `Nội dung thống kê ${n}?`,
+      options: [
+        { label: 'A', text: 'Đúng', lockPosition: false },
+        { label: 'B', text: 'Sai', lockPosition: false },
+      ],
+      correctLabels: ['A'],
+      type: 'single',
+      warnings: [],
+      lineRange: [n * 3, n * 3 + 2],
+    }));
+
+    const deckId = await createDeckFromParsed('Đề thống kê', 'docx', undefined, sample);
+    const questions = await getQuestionsByDeck(deckId);
+    const q1 = questions[0]!;
+    const q2 = questions[1]!;
+    const q3 = questions[2]!;
+    const now = Date.now();
+
+    // q1: box 4 (mastered), q2: box 5 (mastered), q3: box 1 with 3 wrongs, q4: unseen
+    await db.reviewStates.bulkPut([
+      {
+        questionId: q1.id,
+        deckId,
+        box: 4,
+        dueAt: startOfLocalDay(now, 7),
+        timesSeen: 4,
+        timesCorrect: 4,
+        timesWrong: 0,
+      },
+      {
+        questionId: q2.id,
+        deckId,
+        box: 5,
+        dueAt: startOfLocalDay(now, 16),
+        timesSeen: 5,
+        timesCorrect: 5,
+        timesWrong: 0,
+      },
+      {
+        questionId: q3.id,
+        deckId,
+        box: 1,
+        dueAt: startOfLocalDay(now, 0),
+        timesSeen: 4,
+        timesCorrect: 1,
+        timesWrong: 3,
+      },
+    ]);
+
+    const finishedExamId = newId();
+    await db.attempts.bulkAdd([
+      {
+        id: finishedExamId,
+        deckId,
+        mode: 'exam',
+        startedAt: now - 60_000,
+        finishedAt: now - 30_000,
+        durationSec: 30,
+        total: 4,
+        correct: 3,
+        settings: { shuffleQuestions: true, shuffleOptions: true },
+      },
+      {
+        id: newId(),
+        deckId,
+        mode: 'exam',
+        startedAt: now - 10_000,
+        total: 4,
+        correct: 0, // unfinished -> must be excluded from exam history
+        settings: { shuffleQuestions: true, shuffleOptions: true },
+      },
+    ]);
+
+    await db.attemptAnswers.bulkAdd([
+      {
+        id: newId(),
+        attemptId: finishedExamId,
+        questionId: q1.id,
+        deckId,
+        selectedOptionIds: q1.correctOptionIds,
+        isCorrect: true,
+        answeredAt: now - 40_000,
+        timeMs: 1000,
+      },
+      {
+        id: newId(),
+        attemptId: finishedExamId,
+        questionId: q3.id,
+        deckId,
+        selectedOptionIds: [q3.options[1]!.id],
+        isCorrect: false,
+        answeredAt: now - 35_000,
+        timeMs: 1000,
+      },
+      {
+        // Deleted question answer still contributes safely to historical accuracy
+        id: newId(),
+        attemptId: finishedExamId,
+        questionId: 'deleted-question-id',
+        deckId,
+        selectedOptionIds: ['x'],
+        isCorrect: true,
+        answeredAt: now - 32_000,
+        timeMs: 1000,
+      },
+    ]);
+
+    renderDeckDetail(deckId);
+
+    await screen.findByText(STRINGS.statsPage.deckStatsTitle);
+    // 2/4 mastered = 50%; 2/3 correct = 67%
+    expect(screen.getByText('50%')).toBeInTheDocument();
+    expect(screen.getByText('67%')).toBeInTheDocument();
+    expect(screen.getByText(/Chưa học: 1 câu/)).toBeInTheDocument();
+    expect(screen.getByText(/7\.5\/10 điểm/)).toBeInTheDocument();
+    expect(screen.getAllByText(/7\.5\/10/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('link', { name: STRINGS.statsPage.viewResultLink })).toHaveAttribute(
+      'href',
+      `/result/${finishedExamId}`,
+    );
+    expect(screen.getByText(/Sai 3\/4 lần/)).toBeInTheDocument();
   });
 });

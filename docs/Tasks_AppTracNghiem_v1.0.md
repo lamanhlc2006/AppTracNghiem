@@ -378,7 +378,7 @@ Ký hiệu: **Đọc Spec** = mục cần đọc · **Xong khi** = tiêu chí ch
   - Làm: `src/study/stats.ts` (thuần): `deckMastery`, `accuracy`, `boxDistribution`, `studyStreak(dates, today)`, `topWrong(n)`, `todayCount`. Test đầy đủ.
   - Commit: `feat(stats): add statistics calculations (T8.1)`
 
-- [ ] **T8.2 — Giao diện thống kê**
+- [x] **T8.2 — Giao diện thống kê**
   - Làm: thống kê trên trang chủ (streak, câu hôm nay), trang deck (% thành thạo, tỉ lệ đúng, phân bố hộp, 10 lần thi gần nhất, top câu sai), trang `#/stats` tổng. Biểu đồ cột tự vẽ bằng div/SVG. Cập nhật % thành thạo thật trên thẻ deck (thay giá trị tạm ở T4.1).
   - Commit: `feat(stats): add statistics screens (T8.2)`
   - ⏸ **Hết Phase 8 → DỪNG, chờ review.**

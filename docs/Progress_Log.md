@@ -15,7 +15,7 @@
 | 5 — Luyện tập | Xong — chờ review | ĐẠT (03/12/2026) |
 | 6 — Thi thử | Xong — chờ review | ĐẠT (03/12/2026) |
 | 7 — Chế độ ôn | Xong — chờ review | ĐẠT (03/12/2026) |
-| 8 — Thống kê | Đang làm | — |
+| 8 — Thống kê | Xong — chờ review | — |
 | 9 — Cài đặt & Sao lưu | Chưa bắt đầu | — |
 | 10 — Đọc PDF | Chưa bắt đầu | — |
 | 11 — Android | Chưa bắt đầu | — |
@@ -549,3 +549,18 @@ PHASE 7 XONG — CHỜ REVIEW
 - Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (32 files / 189 passed) · build ✅ · pure-core ✅
 - Quyết định riêng / lệch so với Spec: `boxDistribution` đếm thêm mục `unseen` (câu chưa từng học) ngoài hộp `1..5` để tổng khớp số câu bộ đề; `studyStreak` giữ chuỗi liên tiếp tính tới hôm qua nếu hôm nay chưa học; bổ sung `recentExams` trong `stats.ts` để phục vụ T8.2.
 - Còn tồn / cần reviewer xem: giao diện thống kê và cập nhật % thành thạo thật trên thẻ bộ đề sẽ làm ở T8.2.
+
+### T8.2 — Giao diện thống kê — DONE
+- Ngày: 03/12/2026 10:51
+- File thay đổi: src/db/repositories/attemptRepo.ts, src/lib/groupByDeck.ts, src/lib/strings.ts, src/features/stats/LeitnerBoxChart.tsx, src/features/stats/ExamHistoryChart.tsx, src/features/stats/TopWrongList.tsx, src/features/stats/StatsPage.tsx, src/features/stats/StatsPage.test.tsx, src/features/deck/DeckStatsSection.tsx, src/features/deck/DeckDetailPage.tsx, src/features/deck/DeckDetailPage.test.tsx, src/features/library/LibraryPage.tsx, src/features/library/LibraryPage.test.tsx
+- Đã làm:
+  - Bổ sung `listAttemptsByDeck`, `listAllAttempts`, `listAnswersByDeck`, `listAllAttemptAnswers` trong `attemptRepo.ts` và helper `groupByDeckId` trong `src/lib/groupByDeck.ts`.
+  - Tạo 3 component dùng chung tự vẽ bằng div/Tailwind: `LeitnerBoxChart` (phân bố hộp 1..5 + chưa học), `ExamHistoryChart` (biểu đồ cột + danh sách 10 lần thi đã nộp gần nhất kèm link `#/result/:attemptId`), `TopWrongList` (top câu sai kèm link sửa).
+  - Tích hợp `DeckStatsSection` vào `DeckDetailPage` (`% thành thạo`, `Tỉ lệ đúng`, phân bố hộp, 10 lần thi gần nhất, top câu sai).
+  - Cập nhật `LibraryPage`: hiển thị `Chuỗi ngày học` (`streak`), `Đã làm hôm nay` (`todayCount`) và cập nhật `% thành thạo` thật trên từng thẻ bộ đề (thay giá trị `0%` tạm ở T4.1).
+  - Hoàn thiện `StatsPage` (`#/stats`) tổng hợp toàn cục theo cùng logic + bảng thống kê theo từng bộ đề, bổ sung tests tại `StatsPage.test.tsx`, `DeckDetailPage.test.tsx` và `LibraryPage.test.tsx`.
+- Kiểm tra: lint ✅ · typecheck ✅ · test ✅ (33 files / 193 passed) · build ✅ · pure-core ✅
+- Quyết định riêng / lệch so với Spec: tách 3 component biểu đồ/danh sách trong `src/features/stats/` để tái sử dụng cho cả `DeckDetailPage` và `StatsPage`, tránh trùng lặp code.
+- Còn tồn / cần reviewer xem: không có
+
+PHASE 8 XONG — CHỜ REVIEW

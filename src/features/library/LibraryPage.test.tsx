@@ -157,4 +157,70 @@ describe('LibraryPage', () => {
       cursor: 0,
     });
   });
+
+  it('displays real deck mastery %, study streak, and today answered count on home page (T8.2)', async () => {
+    const now = Date.now();
+    const yesterday = startOfLocalDay(now, -1) + 10 * 3_600_000;
+    const deckId = await createDeckFromParsed('Sinh học', 'docx', undefined, makeParsed(2));
+    const questions = await getQuestionsByDeck(deckId);
+
+    // 1 of 2 questions at box >= 4 -> 50% mastery
+    await db.reviewStates.put({
+      questionId: questions[0]!.id,
+      deckId,
+      box: 4,
+      dueAt: startOfLocalDay(now, 7),
+      firstReviewedAt: yesterday,
+      lastReviewedAt: now,
+      timesSeen: 4,
+      timesCorrect: 4,
+      timesWrong: 0,
+      lastResult: 'correct',
+      correctStreak: 4,
+    });
+
+    await db.attemptAnswers.bulkAdd([
+      {
+        id: newId(),
+        attemptId: newId(),
+        questionId: questions[0]!.id,
+        deckId,
+        selectedOptionIds: questions[0]!.correctOptionIds,
+        isCorrect: true,
+        answeredAt: yesterday,
+        timeMs: 1200,
+      },
+      {
+        id: newId(),
+        attemptId: newId(),
+        questionId: questions[0]!.id,
+        deckId,
+        selectedOptionIds: questions[0]!.correctOptionIds,
+        isCorrect: true,
+        answeredAt: now - 5000,
+        timeMs: 1200,
+      },
+      {
+        id: newId(),
+        attemptId: newId(),
+        questionId: questions[1]!.id,
+        deckId,
+        selectedOptionIds: [questions[1]!.options[1]!.id],
+        isCorrect: false,
+        answeredAt: now - 2000,
+        timeMs: 1500,
+      },
+    ]);
+
+    renderLibrary();
+
+    await waitFor(() => {
+      expect(screen.getByText('Sinh học')).toBeInTheDocument();
+    });
+    const streakCard = screen.getByText(STRINGS.libraryPage.streakLabel).parentElement!;
+    const todayCard = screen.getByText(STRINGS.libraryPage.todayCountLabel).parentElement!;
+    expect(within(streakCard).getByText('2 ngày')).toBeInTheDocument();
+    expect(within(todayCard).getByText('2 câu')).toBeInTheDocument();
+    expect(screen.getByText(/Thành thạo: 50%/)).toBeInTheDocument();
+  });
 });

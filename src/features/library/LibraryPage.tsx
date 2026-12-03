@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { listAllAttemptAnswers, listAllAttempts } from '../../db/repositories/attemptRepo';
 import { listDecks } from '../../db/repositories/deckRepo';
 import { getAllQuestions } from '../../db/repositories/questionRepo';
 import { listAllReviewStates } from '../../db/repositories/reviewRepo';
@@ -8,9 +9,11 @@ import { getSetting } from '../../db/repositories/settingsRepo';
 import type { Deck, ID, Question, ReviewState } from '../../db/types';
 import { formatDate } from '../../lib/date';
 import { formatPercent } from '../../lib/format';
+import { groupByDeckId } from '../../lib/groupByDeck';
 import { STRINGS } from '../../lib/strings';
 import { useFocusRefreshTick } from '../../lib/useFocusRefresh';
 import { selectDueQuestions } from '../../study/session';
+import { deckMastery, studyStreak, todayCount } from '../../study/stats';
 import { launchReviewAttempt } from '../practice/reviewSession';
 import { DueTodayModal } from './DueTodayModal';
 
@@ -26,13 +29,15 @@ export function LibraryPage() {
   const focusTick = useFocusRefreshTick();
 
   const data = useLiveQuery(async () => {
-    const [decks, questions, reviewStates, newPerDay] = await Promise.all([
+    const [decks, questions, reviewStates, attempts, answers, newPerDay] = await Promise.all([
       listDecks(),
       getAllQuestions(),
       listAllReviewStates(),
+      listAllAttempts(),
+      listAllAttemptAnswers(),
       getSetting('srs.newPerDay'),
     ]);
-    return { decks, questions, reviewStates, newPerDay, now: Date.now() };
+    return { decks, questions, reviewStates, attempts, answers, newPerDay, now: Date.now() };
   }, [focusTick]);
 
   const [dueModalOpen, setDueModalOpen] = useState(false);
@@ -40,35 +45,30 @@ export function LibraryPage() {
   const [dueModalError, setDueModalError] = useState<string | null>(null);
   const launchLockRef = useRef(false);
 
-  const dueSummary = useMemo(() => {
+  const summary = useMemo(() => {
     if (!data) {
-      return { totalDue: 0, dueDecks: [] as DueDeckEntry[] };
-    }
-    const questionsByDeck = new Map<ID, Question[]>();
-    for (const q of data.questions) {
-      const list = questionsByDeck.get(q.deckId);
-      if (list) {
-        list.push(q);
-      } else {
-        questionsByDeck.set(q.deckId, [q]);
-      }
+      return {
+        totalDue: 0,
+        dueDecks: [] as DueDeckEntry[],
+        masteryByDeck: new Map<ID, number>(),
+        streak: 0,
+        answeredToday: 0,
+      };
     }
 
-    const statesByDeck = new Map<ID, ReviewState[]>();
-    for (const s of data.reviewStates) {
-      const list = statesByDeck.get(s.deckId);
-      if (list) {
-        list.push(s);
-      } else {
-        statesByDeck.set(s.deckId, [s]);
-      }
-    }
+    const questionsByDeck = groupByDeckId(data.questions);
+    const statesByDeck = groupByDeckId(data.reviewStates);
 
     let totalDue = 0;
     const dueDecks: DueDeckEntry[] = [];
+    const masteryByDeck = new Map<ID, number>();
+
     for (const deck of data.decks) {
       const deckQuestions = questionsByDeck.get(deck.id) ?? [];
       const deckStates = statesByDeck.get(deck.id) ?? [];
+
+      masteryByDeck.set(deck.id, deckMastery(deckQuestions, deckStates));
+
       const dueIds = selectDueQuestions(deckQuestions, deckStates, {
         now: data.now,
         newPerDay: data.newPerDay,
@@ -84,14 +84,25 @@ export function LibraryPage() {
       }
     }
 
-    return { totalDue, dueDecks };
+    const studyDates = [
+      ...data.answers.map((a) => a.answeredAt),
+      ...data.attempts.filter((a) => a.finishedAt !== undefined).map((a) => a.finishedAt as number),
+    ];
+
+    return {
+      totalDue,
+      dueDecks,
+      masteryByDeck,
+      streak: studyStreak(studyDates, data.now),
+      answeredToday: todayCount(data.answers, data.now),
+    };
   }, [data]);
 
   const handleSelectDueDeck = async (deckId: ID) => {
     if (launchLockRef.current) {
       return;
     }
-    const entry = dueSummary.dueDecks.find((item) => item.deck.id === deckId);
+    const entry = summary.dueDecks.find((item) => item.deck.id === deckId);
     if (!entry) {
       return;
     }
@@ -160,42 +171,63 @@ export function LibraryPage() {
 
       {decks && decks.length > 0 && (
         <>
-          <button
-            type="button"
-            disabled={dueSummary.totalDue === 0}
-            onClick={() => {
-              setDueModalError(null);
-              setDueModalOpen(true);
-            }}
-            className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border p-4 text-left shadow-xs transition ${
-              dueSummary.totalDue > 0
-                ? 'border-emerald-300 bg-emerald-50 text-emerald-950 hover:border-emerald-400 hover:bg-emerald-100/80 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-100 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/70'
-                : 'cursor-default border-slate-200 bg-white text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
-            }`}
-          >
-            <div className="flex flex-col gap-0.5">
-              <span className="text-base font-semibold">
-                {STRINGS.libraryPage.dueTodayLabel}: {dueSummary.totalDue}{' '}
-                {STRINGS.libraryPage.questionCountUnit}
-              </span>
-              <span
-                className={`text-xs ${
-                  dueSummary.totalDue > 0
-                    ? 'text-emerald-800 dark:text-emerald-300'
-                    : 'text-slate-500 dark:text-slate-400'
-                }`}
-              >
-                {dueSummary.totalDue > 0
-                  ? STRINGS.libraryPage.dueTodayActiveHint
-                  : STRINGS.libraryPage.dueTodayDoneHint}
-              </span>
+          <div className="flex flex-col gap-3">
+            <button
+              type="button"
+              disabled={summary.totalDue === 0}
+              onClick={() => {
+                setDueModalError(null);
+                setDueModalOpen(true);
+              }}
+              className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border p-4 text-left shadow-xs transition ${
+                summary.totalDue > 0
+                  ? 'border-emerald-300 bg-emerald-50 text-emerald-950 hover:border-emerald-400 hover:bg-emerald-100/80 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-100 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/70'
+                  : 'cursor-default border-slate-200 bg-white text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+              }`}
+            >
+              <div className="flex flex-col gap-0.5">
+                <span className="text-base font-semibold">
+                  {STRINGS.libraryPage.dueTodayLabel}: {summary.totalDue}{' '}
+                  {STRINGS.libraryPage.questionCountUnit}
+                </span>
+                <span
+                  className={`text-xs ${
+                    summary.totalDue > 0
+                      ? 'text-emerald-800 dark:text-emerald-300'
+                      : 'text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  {summary.totalDue > 0
+                    ? STRINGS.libraryPage.dueTodayActiveHint
+                    : STRINGS.libraryPage.dueTodayDoneHint}
+                </span>
+              </div>
+              {summary.totalDue > 0 && (
+                <span className="shrink-0 rounded-full bg-emerald-600 px-3 py-1 text-xs font-semibold text-white dark:bg-emerald-500">
+                  {STRINGS.deckDetail.modes.srs}
+                </span>
+              )}
+            </button>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  {STRINGS.libraryPage.streakLabel}
+                </p>
+                <p className="mt-1 text-lg font-bold text-amber-600 dark:text-amber-400">
+                  {summary.streak} {STRINGS.libraryPage.streakUnit}
+                </p>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  {STRINGS.libraryPage.todayCountLabel}
+                </p>
+                <p className="mt-1 text-lg font-bold text-blue-600 dark:text-blue-400">
+                  {summary.answeredToday} {STRINGS.libraryPage.questionCountUnit}
+                </p>
+              </div>
             </div>
-            {dueSummary.totalDue > 0 && (
-              <span className="shrink-0 rounded-full bg-emerald-600 px-3 py-1 text-xs font-semibold text-white dark:bg-emerald-500">
-                {STRINGS.deckDetail.modes.srs}
-              </span>
-            )}
-          </button>
+          </div>
 
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {decks.map((deck) => (
@@ -215,7 +247,8 @@ export function LibraryPage() {
 
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400">
                     <span>
-                      {STRINGS.libraryPage.masteryLabel}: {formatPercent(0)}
+                      {STRINGS.libraryPage.masteryLabel}:{' '}
+                      {formatPercent(summary.masteryByDeck.get(deck.id) ?? 0)}
                     </span>
                     <span>
                       {STRINGS.libraryPage.lastStudiedLabel}:{' '}
@@ -233,7 +266,7 @@ export function LibraryPage() {
 
       <DueTodayModal
         open={dueModalOpen}
-        items={dueSummary.dueDecks}
+        items={summary.dueDecks}
         launchingDeckId={launchingDeckId}
         error={dueModalError}
         onSelectDeck={(deckId) => void handleSelectDueDeck(deckId)}
